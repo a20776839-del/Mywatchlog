@@ -166,7 +166,7 @@ button.reco{justify-content:flex-start}
 </div>
 <div id="list"></div>
 
-<details id="setup">
+<details id="setup" hidden>
 <summary>API 키 넣기</summary><p class="meta">MDBList 키(관객 점수): mdblist.com 로그인 후 설정(Preferences)의 API Access에서 발급</p>
 <p class="meta">OMDb 키(필수, IMDb·로튼토마토 평점): omdbapi.com/apikey.aspx 에서 FREE 선택 후 메일의 활성화 링크 클릭<br>TMDB 키(한글 제목 검색용): themoviedb.org 가입 → 설정 → API → "API 키" 복사</p>
 <div class="row"><input id="omdb" class="grow" placeholder="OMDb 키"><input id="tmdb" class="grow" placeholder="TMDB API 키"><input id="mdb" class="grow" placeholder="MDBList 키 (관객 점수)"><button id="saveKeys">키 저장</button></div>
@@ -550,6 +550,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dia
 $('title').addEventListener('input',()=>{if(!$('title').value){$('results').innerHTML='';$('msg').textContent=''}});
 addEventListener('scroll',()=>{$('top').hidden=scrollY<600},{passive:true});
 $('top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+$('setup').hidden=!(keys.omdb||location.hash==='#edit'||location.protocol==='file:');
+addEventListener('hashchange',()=>location.reload());
 render();
 if(location.hash!=='#edit'&&!keys.omdb){
   fetch('list.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
