@@ -219,6 +219,22 @@ dialog .head form[method=dialog]{margin:0}
 main{position:relative}
 #results:not(:empty){position:absolute;z-index:8;width:calc(100% - 40px);margin:0;background:var(--card);box-shadow:0 18px 40px #000c;max-height:min(420px,60vh);padding:4px 14px}
 @media(max-width:700px){#results:not(:empty){width:calc(100% - 28px)}}
+/* 검색 목록: 검색창과 한 덩어리, 4개씩 */
+#add:has(+#msg:empty+#results:not(:empty)){margin-bottom:0;border-radius:12px 12px 0 0}
+#msg:empty+#results:not(:empty){border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+#results:not(:empty){max-height:345px;padding:0 6px;scroll-behavior:smooth}
+.hit{height:86px;padding:0 8px;transition:background-color .2s}
+#results>.hit:not(:last-child){border-bottom:1px solid var(--line)}
+.hit:hover{background:#ffffff0a}
+.hitBtn{border:0;background:none;color:var(--sub)}
+.hit:hover .hitBtn{color:var(--ink)}
+.hitBtn:hover{background:var(--line)}
+/* 부드럽게 */
+#results:not(:empty){max-height:min(390px,60vh);animation:drop .22s ease-out}
+#results:not(:empty)::after{content:"";flex:none;position:sticky;bottom:0;height:40px;margin-top:-40px;pointer-events:none;background:linear-gradient(#1b1b1f00,var(--card))}
+.hitBtn{transition:color .2s,background-color .2s}
+@keyframes drop{from{opacity:0;transform:translateY(-6px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 -60px 0)}}
+@media(prefers-reduced-motion:reduce){#results{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -366,7 +382,7 @@ function add(entry){
 $('add').onsubmit=async e=>{
   e.preventDefault();
   if(!keys.omdb){$('setup').open=true;$('msg').textContent='먼저 OMDb 키를 저장해 주세요.';return}
-  const q=$('title').value.trim(), wish=tab, my=wish?0:+$('score').value;
+  const q=$('title').value.trim(), wish=tab, my=+$('score').value;
   $('msg').textContent='찾는 중…'; $('results').innerHTML='';const run=++searchRun;
   try{
     if(!keys.tmdb){
@@ -376,17 +392,19 @@ $('add').onsubmit=async e=>{
       add({...(wish&&{wish}),id:o.imdbID,title:o.Title,year:o.Year,my,type:g.includes('Animation')?'애니메이션':g.includes('Documentary')?'다큐':o.Type==='series'?'드라마':'영화',genres:g,poster:o.Poster!=='N/A'?o.Poster:'',...ratings(o),aud:await audience(o.imdbID,o.Type==='series')});
       return;
     }
-    const found=(await tmdb('search/multi','&query='+encodeURIComponent(q))).results.filter(r=>r.media_type!=='person').slice(0,8);
+    const found=(await tmdb('search/multi','&query='+encodeURIComponent(q))).results.filter(r=>r.media_type!=='person');
+    const have=r=>items.some(x=>ref(x)?.[0]===r.media_type+r.id);
+    const hidden=found.some(have),left=found.filter(r=>!have(r)).slice(0,20);
     if(run!==searchRun)return;
-    $('msg').textContent=found.length?'':'검색 결과가 없어요.';
-    for(const r of found){
+    $('msg').textContent=left.length?'':hidden?'이미 담은 작품이에요.':'검색 결과가 없어요.';
+    for(const r of left){
       const line=document.createElement('div');line.className='hit';
       const b=document.createElement('div');b.className='hitMain';
       const name=r.title||r.name,orig=r.original_title||r.original_name;
-      b.innerHTML=`${r.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`:'<span class="nop"></span>'}<span><b>${esc(name)}</b><span class="meta">${esc([(r.release_date||r.first_air_date||'').slice(0,4),r.media_type==='tv'?'TV':'영화',orig!==name?orig:''].filter(Boolean).join(' · '))}</span><span class="meta plot">${esc(r.overview||'')}</span></span>`;
+      b.innerHTML=`${r.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`:'<span class="nop"></span>'}<span><b>${esc(name)}</b><span class="meta">${esc([(r.release_date||r.first_air_date||'').slice(0,4),r.media_type==='tv'?'TV':'영화',orig!==name?orig:''].filter(Boolean).join(' · '))}</span></span>`;
       line.append(b);
       const act=(text,fn)=>{const z=document.createElement('button');z.type='button';z.textContent=text;z.className='hitBtn';z.onclick=fn;line.append(z)};
-      if(!wish)act('추가',()=>pick(r,my));
+      act('추가',()=>pick(r,my));
       act('찜',()=>pick(r,0,0,true));
       $('results').append(line);
     }
