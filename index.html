@@ -193,6 +193,26 @@ dialog .body{padding:18px 14px}
 #results>*{flex:none}
 #results>.hit:last-child{border-bottom:0}
 #results>button.row:first-child{margin-top:12px}
+/* 다듬기 */
+#list>p{grid-column:1/-1}
+#results:not(:empty){scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:#17171b;border:0}
+.hit{padding:10px 0;gap:8px}
+.hitMain{align-items:center}
+.hitMain img,.nop{width:46px;height:69px}
+.plot{-webkit-line-clamp:1}
+.hitBtn{flex:none;min-width:56px;height:32px;padding:0 12px;font-size:13px}
+.head{display:flex;align-items:center;gap:6px;margin-bottom:16px}
+dialog .head h2{flex:1;margin:0}
+dialog .head form[method=dialog]{margin:0}
+.head button{width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub)}
+.head button:hover{background:var(--line);color:var(--ink)}
+.recoWrap{display:flex;align-items:center;gap:8px;margin:0;border-top:1px solid var(--line);padding:10px 0}
+.recoWrap .reco{flex:1;min-width:0;border:0;background:none;padding:0}
+.reco>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:2px}
+.reco .plot{-webkit-line-clamp:2}
+.side{display:flex;flex-direction:column;gap:6px;flex:none;width:76px}
+.recoWrap .side button{position:static;width:100%;height:30px;padding:0;border-radius:6px;font-size:12px}
+.recoWrap .side .no{border:0;background:none}
 </style>
 </head>
 <body>
@@ -297,7 +317,7 @@ function ratings(o){
   const rt=(o.Ratings||[]).find(r=>r.Source==='Rotten Tomatoes');
   return {imdb:parseFloat(o.imdbRating)||null, rt:rt?parseInt(rt.Value):null};
 }
-let audErr='';
+let audErr='',searchRun=0,recRun=0;
 $('refresh').onclick=async()=>{
   if(!keys.tmdb){$('msg').textContent='TMDB 키를 먼저 저장해 주세요.';return}
   $('refresh').disabled=true;audErr='';$('msg').textContent='장면과 관객 점수를 채우는 중…';
@@ -341,7 +361,7 @@ $('add').onsubmit=async e=>{
   e.preventDefault();
   if(!keys.omdb){$('setup').open=true;$('msg').textContent='먼저 OMDb 키를 저장해 주세요.';return}
   const q=$('title').value.trim(), wish=tab, my=wish?0:+$('score').value;
-  $('msg').textContent='찾는 중…'; $('results').innerHTML='';
+  $('msg').textContent='찾는 중…'; $('results').innerHTML='';const run=++searchRun;
   try{
     if(!keys.tmdb){
       const o=await omdb('t='+encodeURIComponent(q));
@@ -351,14 +371,17 @@ $('add').onsubmit=async e=>{
       return;
     }
     const found=(await tmdb('search/multi','&query='+encodeURIComponent(q))).results.filter(r=>r.media_type!=='person').slice(0,8);
+    if(run!==searchRun)return;
     $('msg').textContent=found.length?'맞는 작품을 골라 주세요.':'검색 결과가 없어요.';
     for(const r of found){
       const line=document.createElement('div');line.className='hit';
-      const b=document.createElement('button');b.type='button';b.className='hitMain';
+      const b=document.createElement('div');b.className='hitMain';
       const name=r.title||r.name,orig=r.original_title||r.original_name;
       b.innerHTML=`${r.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`:'<span class="nop"></span>'}<span><b>${esc(name)}</b><span class="meta">${esc([(r.release_date||r.first_air_date||'').slice(0,4),r.media_type==='tv'?'TV':'영화',orig!==name?orig:''].filter(Boolean).join(' · '))}</span><span class="meta plot">${esc(r.overview||'')}</span></span>`;
-      b.onclick=()=>pick(r,my,wish?0:undefined,wish);line.append(b);
-      if(!wish){const z=document.createElement('button');z.type='button';z.textContent='찜';z.className='hitWish';z.onclick=()=>pick(r,0,0,true);line.append(z)}
+      line.append(b);
+      const act=(text,fn)=>{const z=document.createElement('button');z.type='button';z.textContent=text;z.className='hitBtn';z.onclick=fn;line.append(z)};
+      if(!wish)act('추가',()=>pick(r,my));
+      act('찜',()=>pick(r,0,0,true));
       $('results').append(line);
     }
   }catch(err){$('msg').textContent=err.message}
@@ -485,10 +508,13 @@ function features(d){
     ...(d.keywords?.keywords||d.keywords?.results||[]).map(v=>['k'+v.id,1.5,v.name]),
     ...(d.genres||[]).map(v=>['g'+v.id,1,v.name])];
 }
+const ICON_AGAIN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v5h-5"/></svg>',ICON_X='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const recView=(title,body,again)=>`<div class="body"><div class="head"><h2>${title}</h2>${again?`<button type="button" data-again title="다른 추천 보기" aria-label="다른 추천 보기">${ICON_AGAIN}</button>`:''}<form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div>${body}</div>`;
+function recCard({d,k,reason}){const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><span class="meta">${esc(reason)}</span><span class="plot">${esc(d.overview||'')}</span></span></button><div class="side"><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}">관심 없음</button></div></div>`}
 const shown=new Set();
 $('rec').onclick=async()=>{
   const box=$('recs');
-  const show=b=>box.innerHTML=`<div class="body"><h2>내 취향 추천</h2>${b}<form method="dialog"><button>닫기</button></form></div>`;
+  const run=++recRun,show=(b,again)=>{if(run===recRun)box.innerHTML=recView('내 취향 추천',b,again)};
   const mine=items.filter(x=>ref(x)&&!x.wish).slice(0,40);
   show('<p>취향을 분석하는 중이에요. 조금 걸려요…</p>');if(!box.open)box.showModal();
   if(!keys.tmdb||!mine.some(x=>x.my>=3.5)){show('<p>TMDB 키를 저장하고, 별 3.5개 이상 준 작품을 먼저 넣어 주세요.</p>');return}
@@ -541,12 +567,12 @@ $('rec').onclick=async()=>{
 
   if(!top.length&&shown.size){shown.clear();return $('rec').onclick()}
   pool.forEach(c=>{if(top.includes(c)||!c.d||c.d.vote_count<500||c.d.vote_average<7)shown.add(c.k+c.r.id)});
-  show('<button type="button" data-again class="icon" title="다른 추천 보기" aria-label="다른 추천 보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>'+(top.map(({d,k,reason})=>{const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><br><span class="meta">${esc(reason)}</span><br>${esc((d.overview||'').slice(0,70))}${d.overview?.length>70?'…':''}</span></button><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}" title="관심 없음" aria-label="관심 없음"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}).join('')||'<p>새로 추천할 작품을 찾지 못했어요.</p>'));
+  show(top.map(recCard).join('')||'<p>새로 추천할 작품을 찾지 못했어요.</p>',true);
 };
 const basicRec=$('rec').onclick,aiShown=new Set();
 async function aiRec(){
   const box=$('recs');
-  const show=b=>box.innerHTML=`<div class="body"><h2>AI 추천</h2>${b}<form method="dialog"><button>닫기</button></form></div>`;
+  const run=++recRun,show=(b,again)=>{if(run===recRun)box.innerHTML=recView('AI 추천',b,again)};
   show('<p>AI가 취향을 읽는 중이에요…</p>');if(!box.open)box.showModal();
   if(!items.some(x=>!x.wish)){show('<p>작품을 먼저 넣어 주세요.</p>');return}
   try{
@@ -557,7 +583,7 @@ async function aiRec(){
       generationConfig:{responseMimeType:'application/json'}})});
     let res=await ask();
     for(const wait of [2000,5000]){if(res.status<500)break;await new Promise(r=>setTimeout(r,wait));res=await ask()}
-    if(res.status>=500){const code=res.status;await basicRec();box.querySelector('h2')?.insertAdjacentHTML('afterend',`<p class="meta">AI 서버가 잠시 바빠서(${code}) 기본 추천을 보여드려요.</p>`);return}
+    if(res.status>=500){if(run!==recRun||!box.open)return;const code=res.status;await basicRec();box.querySelector('.head')?.insertAdjacentHTML('afterend',`<p class="meta">AI 서버가 잠시 바빠서(${code}) 기본 추천을 보여드려요.</p>`);return}
     if(!res.ok)throw new Error(res.status===429?'무료 사용 한도를 넘었어요. 잠시 후나 내일 다시 눌러 주세요.':'Gemini 요청 오류 ('+res.status+'). 키를 확인해 주세요.');
     const data=await res.json();
     const list=JSON.parse(data.candidates[0].content.parts.map(p=>p.text||'').join(''));
@@ -570,8 +596,7 @@ async function aiRec(){
       return d&&{d,k,reason:c.reason};
     }));
     const top=found.filter(c=>c&&!no.includes(c.k+c.d.id)&&!items.some(x=>ref(x)?.[0]===c.k+c.d.id||x.title===(c.d.title||c.d.name))).slice(0,10);
-    const again=$('recs').querySelector('h2');if(!again)return;
-    show('<button type="button" data-again class="icon" title="다른 추천 보기" aria-label="다른 추천 보기">↻</button>'+(top.map(({d,k,reason})=>{const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><br><span class="meta">${esc(reason)}</span><br>${esc((d.overview||'').slice(0,70))}</span></button><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}" aria-label="관심 없음">×</button></div>`}).join('')||'<p>새 작품이 없어요. 다시 눌러 주세요.</p>'));
+    show(top.map(recCard).join('')||'<p>새 작품이 없어요. 다시 눌러 주세요.</p>',true);
   }catch(e){show(`<p>${esc(e.message)}</p>`)}
 }
 $('rec').onclick=()=>keys.gemini&&keys.tmdb?aiRec():basicRec();
@@ -588,7 +613,7 @@ $('stat').onclick=()=>{
       +bars('많이 본 장르',tally(seen.flatMap(x=>x.genres)).slice(0,5))
       +bars('별점 분포',tally(seen.map(x=>'★ '+x.my)).sort((a,b)=>b[0].slice(2)-a[0].slice(2)));
   }
-  $('recs').innerHTML=`<div class="body"><h2>내 취향 통계</h2>${h}<form method="dialog"><button>닫기</button></form></div>`;
+  recRun++;$('recs').innerHTML=recView('통계',h);
   $('recs').showModal();
 };
 $('recs').onclick=e=>{
@@ -596,7 +621,7 @@ $('recs').onclick=e=>{
   const w=e.target.closest('[data-wish]');
   if(w){const [k,n]=w.dataset.wish.split(':');w.disabled=true;pick({media_type:k,id:+n},0,0,true).then(()=>{if(items.some(x=>x.id===k+n))w.textContent='담음';else w.disabled=false});return}
   const no=e.target.closest('[data-no]');
-  if(no){save('watch-no',[...load('watch-no',[]),no.dataset.no]);no.parentElement.remove();return}
+  if(no){save('watch-no',[...load('watch-no',[]),no.dataset.no]);no.closest('.recoWrap').remove();return}
   const b=e.target.closest('[data-name]');
   if(b){$('recs').close();$('title').value=b.dataset.name;$('title').scrollIntoView();$('msg').textContent='보셨다면 "찾기"를 눌러 주세요.';$('title').focus({preventScroll:true})}
   else if(e.target===$('recs'))$('recs').close();
