@@ -167,6 +167,7 @@ dialog .body{padding:18px 14px}
 #tabs [aria-pressed=true]{background:#eee;color:#111}
 .wishsel{display:block;margin:6px 0}
 .viewer .wishsel{display:none}
+.recoWrap .wishBtn{position:absolute;right:8px;bottom:8px;padding:2px 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -177,7 +178,7 @@ dialog .body{padding:18px 14px}
 <form id="add" class="row">
 <input id="title" class="grow" placeholder="제목 (예: 기생충)" required>
 <select id="score" aria-label="내 별점"></select>
-<button class="primary">찾기</button><button id="wishAdd" value="wish">찜</button>
+<button class="primary">찾기</button>
 </form>
 <p id="msg" role="status"></p>
 <div id="results"></div>
@@ -223,7 +224,7 @@ $('saveKeys').onclick=()=>{keys={omdb:$('omdb').value.trim(),tmdb:$('tmdb').valu
 // list.json 자동 올리기
 let syncTimer,syncing=Promise.resolve(),edits=0;
 function changed(){edits++;localStorage.setItem('watch-dirty','true');clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500)}
-function note(t,bad){$('syncMsg').textContent=t;if(bad||t.startsWith('공개'))$('msg').textContent=t}
+function note(t,bad){$('syncMsg').textContent=t;if(bad)$('msg').textContent=t}
 async function gh(path,opt={}){
   const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').length>2?location.pathname.split('/')[1]:location.hostname;
   return fetch(`https://api.github.com/repos/${owner}/${repo}/${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+keys.gh,Accept:'application/vnd.github+json'}});
@@ -296,11 +297,12 @@ async function audience(id,series){
   }catch(e){audErr=e.message;return null}
 }
 let tab=false;
-function showTab(w){tab=w;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.tab===w));render()}
+function showTab(w){tab=w;$('score').hidden=w;$('results').innerHTML='';[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.tab===w));render()}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(!!b.dataset.tab)};
 function add(entry){
   const old=items.find(x=>x.id===entry.id);
   if(entry.wish&&old&&!old.wish){$('results').innerHTML='';$('msg').textContent='이미 본 작품에 있어요.';return}
+  if(!entry.wish)items=items.filter(x=>!(x.wish&&x.id!==entry.id&&entry.id.startsWith(x.id+'s')));
   if(old?.picked)delete entry.bg;
   $('find').value=$('fType').value=$('fGenre').value='';
   if(old?.wish&&!entry.wish){delete old.wish;items.splice(items.indexOf(old),1);items.unshift(Object.assign(old,entry))}
@@ -313,7 +315,7 @@ function add(entry){
 $('add').onsubmit=async e=>{
   e.preventDefault();
   if(!keys.omdb){$('setup').open=true;$('msg').textContent='먼저 OMDb 키를 저장해 주세요.';return}
-  const q=$('title').value.trim(), wish=e.submitter?.value==='wish', my=wish?0:+$('score').value;
+  const q=$('title').value.trim(), wish=tab, my=wish?0:+$('score').value;
   $('msg').textContent='찾는 중…'; $('results').innerHTML='';
   try{
     if(!keys.tmdb){
@@ -329,8 +331,10 @@ $('add').onsubmit=async e=>{
       const b=document.createElement('button');
       b.className='row';
       b.textContent=`${r.title||r.name} (${(r.release_date||r.first_air_date||'').slice(0,4)}) ${r.media_type==='tv'?'TV':'영화'}`;
-      b.onclick=()=>pick(r,my,undefined,wish);
-      $('results').append(b);
+      b.type='button';b.onclick=()=>pick(r,my,wish?0:undefined,wish);
+      const line=document.createElement('div');line.className='row';line.append(b);b.style.margin=0;
+      if(!wish){const z=document.createElement('button');z.type='button';z.textContent='찜';z.onclick=()=>pick(r,0,0,true);line.append(z)}
+      $('results').append(line);
     }
   }catch(err){$('msg').textContent=err.message}
 };
@@ -382,9 +386,9 @@ function render(){
   ${x.poster?`<img src="${esc(x.poster)}" alt="" loading="lazy">`:'<span class="noimg">포스터 없음</span>'}
   <div class="info" tabindex="0" data-open="${esc(x.id)}"><strong>${esc(x.title)}</strong> <span class="meta">${esc(x.year)}</span>
   <div class="meta">${esc(x.type)} | ${esc(x.genres.join(', '))}</div>
-  ${x.wish?`<select class="wishsel" data-id="${esc(x.id)}" aria-label="봤어요, 별점 고르기"><option value="">봤어요</option>${scoreOptions()}</select>`:`<span class="rate">★★★★★<i style="width:${Number(x.my)*20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>`}
+  ${x.wish?`<select class="wishsel" data-id="${esc(x.id)}" aria-label="별점 주기"><option value="">별점 주기</option>${scoreOptions()}</select>`:`<span class="rate">★★★★★<i style="width:${Number(x.my)*20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>`}
   <div class="scores"><span>IMDb<b>${Number(x.imdb)||'-'}</b></span><span>신선도<b>${x.rt==null?'-':Number(x.rt)+'%'}</b></span><span>관객<b>${x.aud==null?'-':Number(x.aud)+'%'}</b></span></div>
-  <button data-del="${esc(x.id)}">삭제</button></div></article>`).join('')||(items.some(x=>!!x.wish===tab)?'<p class="meta">맞는 작품이 없어요.</p>':tab?'<p class="meta">찜한 작품이 없어요. 제목을 입력하고 "찜"을 눌러 보세요.</p>':'<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
+  <button data-del="${esc(x.id)}">삭제</button></div></article>`).join('')||(items.some(x=>!!x.wish===tab)?'<p class="meta">맞는 작품이 없어요.</p>':tab?'<p class="meta">찜한 작품이 없어요. 제목을 입력하고 "찾기"를 눌러 보세요.</p>':'<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
 }
 $('list').onchange=e=>{const x=items.find(i=>i.id===e.target.dataset.id);if(x&&e.target.value){x.my=+e.target.value;if(x.wish){delete x.wish;items.splice(items.indexOf(x),1);items.unshift(x)}save('watch-items',items);render()}};
 let undoTimer;
@@ -512,7 +516,7 @@ $('rec').onclick=async()=>{
 
   if(!top.length&&shown.size){shown.clear();return $('rec').onclick()}
   pool.forEach(c=>{if(top.includes(c)||!c.d||c.d.vote_count<500||c.d.vote_average<7)shown.add(c.k+c.r.id)});
-  show('<button type="button" data-again class="icon" title="다른 추천 보기" aria-label="다른 추천 보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>'+(top.map(({d,k,reason})=>{const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><br><span class="meta">${esc(reason)}</span><br>${esc((d.overview||'').slice(0,70))}${d.overview?.length>70?'…':''}</span></button><button type="button" class="no" data-no="${k}${d.id}" title="관심 없음" aria-label="관심 없음"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}).join('')||'<p>새로 추천할 작품을 찾지 못했어요.</p>'));
+  show('<button type="button" data-again class="icon" title="다른 추천 보기" aria-label="다른 추천 보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>'+(top.map(({d,k,reason})=>{const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><br><span class="meta">${esc(reason)}</span><br>${esc((d.overview||'').slice(0,70))}${d.overview?.length>70?'…':''}</span></button><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}" title="관심 없음" aria-label="관심 없음"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}).join('')||'<p>새로 추천할 작품을 찾지 못했어요.</p>'));
 };
 const basicRec=$('rec').onclick,aiShown=new Set();
 async function aiRec(){
@@ -542,7 +546,7 @@ async function aiRec(){
     }));
     const top=found.filter(c=>c&&!no.includes(c.k+c.d.id)&&!items.some(x=>ref(x)?.[0]===c.k+c.d.id||x.title===(c.d.title||c.d.name))).slice(0,10);
     const again=$('recs').querySelector('h2');if(!again)return;
-    show('<button type="button" data-again class="icon" title="다른 추천 보기" aria-label="다른 추천 보기">↻</button>'+(top.map(({d,k,reason})=>{const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><br><span class="meta">${esc(reason)}</span><br>${esc((d.overview||'').slice(0,70))}</span></button><button type="button" class="no" data-no="${k}${d.id}" aria-label="관심 없음">×</button></div>`}).join('')||'<p>새 작품이 없어요. 다시 눌러 주세요.</p>'));
+    show('<button type="button" data-again class="icon" title="다른 추천 보기" aria-label="다른 추천 보기">↻</button>'+(top.map(({d,k,reason})=>{const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><br><span class="meta">${esc(reason)}</span><br>${esc((d.overview||'').slice(0,70))}</span></button><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}" aria-label="관심 없음">×</button></div>`}).join('')||'<p>새 작품이 없어요. 다시 눌러 주세요.</p>'));
   }catch(e){show(`<p>${esc(e.message)}</p>`)}
 }
 $('rec').onclick=()=>keys.gemini&&keys.tmdb?aiRec():basicRec();
@@ -564,6 +568,8 @@ $('stat').onclick=()=>{
 };
 $('recs').onclick=e=>{
   if(e.target.closest('[data-again]')){$('recs').scrollTop=0;$('rec').onclick();return}
+  const w=e.target.closest('[data-wish]');
+  if(w){const [k,n]=w.dataset.wish.split(':');w.disabled=true;pick({media_type:k,id:+n},0,0,true).then(()=>{if(items.some(x=>x.id===k+n))w.textContent='담음';else w.disabled=false});return}
   const no=e.target.closest('[data-no]');
   if(no){save('watch-no',[...load('watch-no',[]),no.dataset.no]);no.parentElement.remove();return}
   const b=e.target.closest('[data-name]');
@@ -613,8 +619,8 @@ async function peek(r,kind,tile){
     const put=async wish=>{
       const my=wish?0:+$('peekScore').value,seasons=(d.seasons||[]).filter(v=>v.season_number>0);
       $('peekAdd').disabled=true;box.close();
-      if(kind==='tv'&&seasons.length>1){$('explore').close();$('title').scrollIntoView()}
-      await pick({...r,media_type:kind},my,undefined,wish);
+      if(!wish&&kind==='tv'&&seasons.length>1){$('explore').close();$('title').scrollIntoView()}
+      await pick({...r,media_type:kind},my,wish?0:undefined,wish);
       if(items.some(x=>ref(x)?.[0]===kind+r.id))tile.remove();
       else if($('explore').open)$('exMsg').textContent=$('msg').textContent;
     };
