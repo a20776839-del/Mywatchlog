@@ -143,6 +143,26 @@ button.reco{justify-content:flex-start}
 .viewer .item{cursor:default}
 #top{position:fixed;right:20px;bottom:20px;width:44px;height:44px;padding:0;border-radius:50%;z-index:5}
 #top[hidden]{display:none}
+:root{--sub:#b6b6bf}
+#exTop{position:sticky;bottom:16px;display:flex;margin:0 16px 0 auto;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:0 4px 14px #000a}
+#exTop[hidden]{display:none}
+@media(max-width:700px){
+input,select{font-size:16px}
+main{padding:20px 14px}
+h1{font-size:24px}
+#add select{padding-left:2px;padding-right:2px}
+#add button{padding:8px 12px}
+#find{order:9;width:100%}
+#list:not(.rows){grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+.scores{flex-wrap:wrap;gap:2px 10px}
+.rows .item{display:block;min-height:0;background:var(--card)}
+.rows .item[style]::before{content:"";display:block;aspect-ratio:16/9;background:var(--img) center/cover}
+.rows .info{width:auto;max-width:none;padding:12px 14px 14px;text-shadow:none}
+.rows .info .meta,.rows .scores{opacity:1}
+.rows [data-del]{opacity:1}
+#exList{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
+dialog .body{padding:18px 14px}
+}
 </style>
 </head>
 <body>
@@ -161,7 +181,7 @@ button.reco{justify-content:flex-start}
 <div class="row">
 <select id="fType" aria-label="구분"></select>
 <select id="fGenre" aria-label="장르"></select>
-<select id="sort" aria-label="정렬"><option value="new">최근 추가순</option><option value="my">내 별점순</option><option value="imdb">IMDb순</option><option value="rt">신선도순</option><option value="aud">관객점수순</option></select>
+<select id="sort" aria-label="정렬"><option value="new">최근 추가순</option><option value="my">별점순</option><option value="imdb">IMDb순</option><option value="rt">신선도순</option><option value="aud">관객점수순</option></select>
 <button type="button" id="rec" class="push">추천</button><button type="button" id="browse">장르 탐색</button><button type="button" id="stat">통계</button><input id="find" type="search" placeholder="내 기록에서 제목 검색" aria-label="내 기록에서 제목 검색"><button type="button" id="view" class="icon"></button><button type="button" id="refresh" class="icon" title="정보 새로고침" aria-label="정보 새로고침"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
 </div>
 <div id="list"></div>
@@ -176,7 +196,7 @@ button.reco{justify-content:flex-start}
 <dialog id="recs" aria-label="추천 작품"></dialog>
 <dialog id="explore" aria-label="장르 탐색"><button type="button" id="exClose" aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="body"><h2>장르 탐색</h2>
 <div class="row"><select id="exKind" aria-label="영화 또는 드라마"><option value="movie">영화</option><option value="tv">드라마·시리즈</option></select><select id="exSort" aria-label="정렬"><option value="popularity.desc">인기순</option><option value="vote_average.desc">평점순</option></select></div>
-<div id="exGenres" class="row"></div><div id="exList"></div><p id="exMsg" class="meta"></p><button type="button" id="exMore" hidden>다시 시도</button></div></dialog>
+<div id="exGenres" class="row"></div><div id="exList"></div><p id="exMsg" class="meta"></p><button type="button" id="exMore" hidden>다시 시도</button></div><button type="button" id="exTop" title="맨 위로" aria-label="맨 위로" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">되돌리기</button></div>
 <p class="meta">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 <button type="button" id="top" title="맨 위로" aria-label="맨 위로" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button>
@@ -519,7 +539,8 @@ async function peek(r,kind,tile){
 function exReset(){exPage=0;$('exList').innerHTML='';if(exGenre)exLoad()}
 $('browse').onclick=()=>{
   if(!keys.tmdb){$('msg').textContent='TMDB 키를 먼저 저장해 주세요.';return}
-  $('explore').showModal();if(!$('exGenres').children.length)exGenresDraw();
+  $('exKind').value='movie';$('exSort').value='popularity.desc';exPage=0;$('exGenres').innerHTML='';$('exTop').hidden=true;
+  $('explore').showModal();$('explore').scrollTop=0;exGenresDraw();
 };
 $('exGenres').onclick=e=>{
   const b=e.target.closest('[data-q]');if(!b)return;
@@ -530,7 +551,8 @@ $('exKind').onchange=()=>{$('exGenres').innerHTML='';exGenresDraw()};
 $('exSort').onchange=exReset;
 $('exMore').onclick=exLoad;
 function exNear(){const d=$('explore');if(d.open&&!$('exMore').hidden&&!$('exMore').classList.contains('err')&&d.scrollTop+d.clientHeight>d.scrollHeight-600)exLoad()}
-$('explore').onscroll=exNear;
+$('explore').onscroll=()=>{$('exTop').hidden=$('explore').scrollTop<500;exNear()};
+$('exTop').onclick=()=>$('explore').scrollTo({top:0,behavior:'smooth'});
 $('exClose').onclick=()=>$('explore').close();
 $('export').onclick=()=>{
   const a=document.createElement('a');
