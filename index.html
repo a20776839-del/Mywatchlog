@@ -163,6 +163,10 @@ h1{font-size:24px}
 #exList{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
 dialog .body{padding:18px 14px}
 }
+#add #wishAdd{background:none;color:var(--ink);margin-left:4px}
+#tabs [aria-pressed=true]{background:#eee;color:#111}
+.wishsel{display:block;margin:6px 0}
+.viewer .wishsel{display:none}
 </style>
 </head>
 <body>
@@ -173,11 +177,12 @@ dialog .body{padding:18px 14px}
 <form id="add" class="row">
 <input id="title" class="grow" placeholder="제목 (예: 기생충)" required>
 <select id="score" aria-label="내 별점"></select>
-<button class="primary">찾기</button>
+<button class="primary">찾기</button><button id="wishAdd" value="wish">찜</button>
 </form>
 <p id="msg" role="status"></p>
 <div id="results"></div>
 
+<div class="row" id="tabs"><button type="button" data-tab="">본 작품</button><button type="button" data-tab="1">찜</button></div>
 <div class="row">
 <select id="fType" aria-label="구분"></select>
 <select id="fGenre" aria-label="장르"></select>
@@ -189,7 +194,8 @@ dialog .body{padding:18px 14px}
 <details id="setup" hidden>
 <summary>API 키 넣기</summary><p class="meta">MDBList 키(관객 점수): mdblist.com 로그인 후 설정(Preferences)의 API Access에서 발급</p>
 <p class="meta">OMDb 키(필수, IMDb·로튼토마토 평점): omdbapi.com/apikey.aspx 에서 FREE 선택 후 메일의 활성화 링크 클릭<br>TMDB 키(한글 제목 검색용): themoviedb.org 가입 → 설정 → API → "API 키" 복사</p>
-<div class="row"><input id="omdb" class="grow" placeholder="OMDb 키"><input id="tmdb" class="grow" placeholder="TMDB API 키"><input id="mdb" class="grow" placeholder="MDBList 키 (관객 점수)"><input id="gemini" class="grow" type="password" placeholder="Gemini 키 (AI 추천, 선택)" aria-label="Gemini 키"><button id="saveKeys">키 저장</button></div>
+<div class="row"><input id="omdb" class="grow" placeholder="OMDb 키"><input id="tmdb" class="grow" placeholder="TMDB API 키"><input id="mdb" class="grow" placeholder="MDBList 키 (관객 점수)"><input id="gemini" class="grow" type="password" placeholder="Gemini 키 (AI 추천, 선택)" aria-label="Gemini 키"><input id="gh" class="grow" type="password" placeholder="GitHub 토큰 (자동 올리기)" aria-label="GitHub 토큰"><button id="saveKeys">키 저장</button></div>
+<p class="meta">GitHub 토큰: GitHub → Settings → Developer settings → Fine-grained tokens. 이 저장소만 선택하고 Contents를 Read and write로. <span id="syncMsg" role="status"></span></p>
 <div class="row"><button type="button" id="export">기록 내보내기</button><label class="meta">기록 가져오기 <input type="file" id="import" accept=".json"></label></div>
 </details>
 <dialog id="detail" aria-label="작품 정보"></dialog>
@@ -205,14 +211,53 @@ dialog .body{padding:18px 14px}
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 let viewer=false;
-const save=(k,v)=>{if(viewer)return;try{localStorage.setItem(k,JSON.stringify(v))}catch{$('msg').textContent='저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.'}};
+const save=(k,v)=>{if(viewer)return;try{localStorage.setItem(k,JSON.stringify(v));if(k==='watch-items')changed()}catch{$('msg').textContent='저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.'}};
 let items=load('watch-items',[]), keys=load('watch-keys',{});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const scoreOptions=v=>Array.from({length:10},(_,i)=>(10-i)/2).map(n=>`<option value="${n}" ${n==v?'selected':''}>★ ${n}</option>`).join('');
 $('score').innerHTML=scoreOptions(4);
-$('omdb').value=keys.omdb||''; $('tmdb').value=keys.tmdb||''; $('mdb').value=keys.mdb||''; $('gemini').value=keys.gemini||'';
+$('omdb').value=keys.omdb||''; $('tmdb').value=keys.tmdb||''; $('mdb').value=keys.mdb||''; $('gemini').value=keys.gemini||'';$('gh').value=keys.gh||'';
 $('setup').open=!keys.omdb;
-$('saveKeys').onclick=()=>{keys={omdb:$('omdb').value.trim(),tmdb:$('tmdb').value.trim(),mdb:$('mdb').value.trim(),gemini:$('gemini').value.trim()};save('watch-keys',keys);$('setup').open=false;$('msg').textContent='키를 저장했어요.'};
+$('saveKeys').onclick=()=>{keys={omdb:$('omdb').value.trim(),tmdb:$('tmdb').value.trim(),mdb:$('mdb').value.trim(),gemini:$('gemini').value.trim(),gh:$('gh').value.trim()};save('watch-keys',keys);$('setup').open=false;$('msg').textContent='키를 저장했어요.';sync()};
+
+// list.json 자동 올리기
+let syncTimer,syncing=Promise.resolve(),edits=0;
+function changed(){edits++;localStorage.setItem('watch-dirty','true');clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500)}
+function note(t,bad){$('syncMsg').textContent=t;if(bad||t.startsWith('공개'))$('msg').textContent=t}
+async function gh(path,opt={}){
+  const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').length>2?location.pathname.split('/')[1]:location.hostname;
+  return fetch(`https://api.github.com/repos/${owner}/${repo}/${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+keys.gh,Accept:'application/vnd.github+json'}});
+}
+const fail=s=>new Error(s==401?'토큰이 틀렸거나 만료됐어요.':s==403||s==404?'토큰 권한(Contents 쓰기)을 확인해 주세요.':'GitHub 오류 '+s);
+const sync=()=>syncing=syncing.then(doSync);
+async function doSync(){
+  if(viewer||!keys.gh||!location.hostname.endsWith('.github.io'))return;
+  try{
+    for(let n=0;n<2;n++){
+      const res=await gh('contents/list.json');
+      if(!res.ok&&res.status!==404)throw fail(res.status);
+      const file=res.ok?await res.json():null,sha=file?.sha||'';
+      let dirty=load('watch-dirty',false);
+      if(file&&sha!==load('watch-sha','')){
+        const b64=file.content||(await(await gh('git/blobs/'+sha)).json()).content;
+        const remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+        // 처음 연결했거나 양쪽 다 바뀐 경우엔 합치기
+        if(!load('watch-sha','')||dirty){const have=new Set(items.map(x=>x.id)),extra=remote.filter(x=>!have.has(x.id));dirty=dirty||items.length>remote.length-extra.length;items=[...items,...extra]}
+        else items=remote;
+        localStorage.setItem('watch-items',JSON.stringify(items));localStorage.setItem('watch-sha',JSON.stringify(sha));localStorage.setItem('watch-dirty',dirty);render();
+      }
+      if(!dirty&&file)return note('연결됐어요.');
+      const before=edits;note('올리는 중…');
+      const bytes=new TextEncoder().encode(JSON.stringify(items));let bin='';bytes.forEach(c=>bin+=String.fromCharCode(c));
+      const put=await gh('contents/list.json',{method:'PUT',body:JSON.stringify({message:'기록 업데이트',content:btoa(bin),...(sha&&{sha})})});
+      if((put.status===409||put.status===422)&&!n)continue;
+      if(!put.ok)throw fail(put.status);
+      localStorage.setItem('watch-sha',JSON.stringify((await put.json()).content.sha));
+      if(before===edits)localStorage.setItem('watch-dirty','false');
+      return note('공개 목록에 올렸어요. 남들에게는 1~2분 뒤 보여요.');
+    }
+  }catch(e){note('자동 올리기 실패: '+e.message,true)}
+}
 
 async function get(url){
   const r=await fetch(url);
@@ -250,27 +295,32 @@ async function audience(id,series){
     return r?.value??null;
   }catch(e){audErr=e.message;return null}
 }
+let tab=false;
+function showTab(w){tab=w;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.tab===w));render()}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(!!b.dataset.tab)};
 function add(entry){
   const old=items.find(x=>x.id===entry.id);
+  if(entry.wish&&old&&!old.wish){$('results').innerHTML='';$('msg').textContent='이미 본 작품에 있어요.';return}
   if(old?.picked)delete entry.bg;
   $('find').value=$('fType').value=$('fGenre').value='';
-  if(old) Object.assign(old,entry); else items.unshift(entry);
+  if(old?.wish&&!entry.wish){delete old.wish;items.splice(items.indexOf(old),1);items.unshift(Object.assign(old,entry))}
+  else if(old) Object.assign(old,entry); else items.unshift(entry);
   save('watch-items',items);
   $('results').innerHTML=''; $('title').value=''; $('msg').textContent=`"${entry.title}" 저장 완료`;
-  render();
+  showTab(!!entry.wish);
 }
 
 $('add').onsubmit=async e=>{
   e.preventDefault();
   if(!keys.omdb){$('setup').open=true;$('msg').textContent='먼저 OMDb 키를 저장해 주세요.';return}
-  const q=$('title').value.trim(), my=+$('score').value;
+  const q=$('title').value.trim(), wish=e.submitter?.value==='wish', my=wish?0:+$('score').value;
   $('msg').textContent='찾는 중…'; $('results').innerHTML='';
   try{
     if(!keys.tmdb){
       const o=await omdb('t='+encodeURIComponent(q));
       if(o.Response==='False') throw new Error('못 찾았어요. TMDB 키가 없으면 영어 제목으로 입력해 주세요. ('+o.Error+')');
       const g=o.Genre.split(', ');
-      add({id:o.imdbID,title:o.Title,year:o.Year,my,type:g.includes('Animation')?'애니메이션':g.includes('Documentary')?'다큐':o.Type==='series'?'드라마':'영화',genres:g,poster:o.Poster!=='N/A'?o.Poster:'',...ratings(o),aud:await audience(o.imdbID,o.Type==='series')});
+      add({...(wish&&{wish}),id:o.imdbID,title:o.Title,year:o.Year,my,type:g.includes('Animation')?'애니메이션':g.includes('Documentary')?'다큐':o.Type==='series'?'드라마':'영화',genres:g,poster:o.Poster!=='N/A'?o.Poster:'',...ratings(o),aud:await audience(o.imdbID,o.Type==='series')});
       return;
     }
     const found=(await tmdb('search/multi','&query='+encodeURIComponent(q))).results.filter(r=>r.media_type!=='person').slice(0,5);
@@ -279,13 +329,13 @@ $('add').onsubmit=async e=>{
       const b=document.createElement('button');
       b.className='row';
       b.textContent=`${r.title||r.name} (${(r.release_date||r.first_air_date||'').slice(0,4)}) ${r.media_type==='tv'?'TV':'영화'}`;
-      b.onclick=()=>pick(r,my);
+      b.onclick=()=>pick(r,my,undefined,wish);
       $('results').append(b);
     }
   }catch(err){$('msg').textContent=err.message}
 };
 
-async function pick(r,my,sn){
+async function pick(r,my,sn,wish){
   $('msg').textContent='평점을 가져오는 중…';
   try{
     const d=await tmdb(`${r.media_type}/${r.id}`,'&append_to_response=external_ids');
@@ -295,7 +345,7 @@ async function pick(r,my,sn){
       for(const v of [...seasons,{season_number:0}]){
         const b=document.createElement('button');b.type='button';b.className='row';
         b.textContent=v.season_number?`시즌 ${v.season_number}${v.episode_count?` (${v.episode_count}화)`:''}`:'전체';
-        b.onclick=()=>pick(r,my,v.season_number);$('results').append(b);
+        b.onclick=()=>pick(r,my,v.season_number,wish);$('results').append(b);
       }
       return;
     }
@@ -307,6 +357,7 @@ async function pick(r,my,sn){
     const type=ids.includes(16)?'애니메이션':ids.includes(99)?'다큐':(ids.includes(10764)||ids.includes(10767))?'예능':r.media_type==='tv'?'드라마':'영화';
     const aud=await audience(imdbID,r.media_type==='tv');
     const entry={aud,bg:d.backdrop_path?'https://image.tmdb.org/t/p/w780'+d.backdrop_path:'',id:r.media_type+r.id,title:d.title||d.name,year:(d.release_date||d.first_air_date||'').slice(0,4),my,type,genres:d.genres.map(g=>g.name),poster:d.poster_path?'https://image.tmdb.org/t/p/w342'+d.poster_path:'',...ratings(o)};
+    if(wish)entry.wish=true;
     if(se){entry.id+='s'+sn;entry.title+=' 시즌 '+sn;entry.year=(se.air_date||'').slice(0,4)||entry.year;if(se.poster_path)entry.poster='https://image.tmdb.org/t/p/w342'+se.poster_path}
     add(entry);
   }catch(err){$('msg').textContent=err.message}
@@ -325,17 +376,17 @@ function render(){
   fill($('fType'),'모든 구분',items.map(x=>x.type));
   fill($('fGenre'),'모든 장르',items.flatMap(x=>x.genres));
   const t=$('fType').value,g=$('fGenre').value,s=$('sort').value;
-  const view=items.filter(x=>(!t||x.type===t)&&norm(x.title).includes(norm($('find').value))&&(!g||x.genres.includes(g)));
+  const view=items.filter(x=>!!x.wish===tab&&(!t||x.type===t)&&norm(x.title).includes(norm($('find').value))&&(!g||x.genres.includes(g)));
   if(s!=='new') view.sort((a,b)=>(b[s]??-1)-(a[s]??-1));
   $('list').innerHTML=view.map(x=>`<article data-id-open="${esc(x.id)}" class="item" ${x.bg?`style="--img:url('${esc(encodeURI(x.bg).replace(/'/g,'%27'))}')"`:''}>
   ${x.poster?`<img src="${esc(x.poster)}" alt="" loading="lazy">`:'<span class="noimg">포스터 없음</span>'}
   <div class="info" tabindex="0" data-open="${esc(x.id)}"><strong>${esc(x.title)}</strong> <span class="meta">${esc(x.year)}</span>
   <div class="meta">${esc(x.type)} | ${esc(x.genres.join(', '))}</div>
-  <span class="rate">★★★★★<i style="width:${Number(x.my)*20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>
+  ${x.wish?`<select class="wishsel" data-id="${esc(x.id)}" aria-label="봤어요, 별점 고르기"><option value="">봤어요</option>${scoreOptions()}</select>`:`<span class="rate">★★★★★<i style="width:${Number(x.my)*20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>`}
   <div class="scores"><span>IMDb<b>${Number(x.imdb)||'-'}</b></span><span>신선도<b>${x.rt==null?'-':Number(x.rt)+'%'}</b></span><span>관객<b>${x.aud==null?'-':Number(x.aud)+'%'}</b></span></div>
-  <button data-del="${esc(x.id)}">삭제</button></div></article>`).join('')||(items.length?'<p class="meta">맞는 작품이 없어요.</p>':'<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
+  <button data-del="${esc(x.id)}">삭제</button></div></article>`).join('')||(items.some(x=>!!x.wish===tab)?'<p class="meta">맞는 작품이 없어요.</p>':tab?'<p class="meta">찜한 작품이 없어요. 제목을 입력하고 "찜"을 눌러 보세요.</p>':'<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
 }
-$('list').onchange=e=>{const x=items.find(i=>i.id===e.target.dataset.id);if(x){x.my=+e.target.value;save('watch-items',items);render()}};
+$('list').onchange=e=>{const x=items.find(i=>i.id===e.target.dataset.id);if(x&&e.target.value){x.my=+e.target.value;if(x.wish){delete x.wish;items.splice(items.indexOf(x),1);items.unshift(x)}save('watch-items',items);render()}};
 let undoTimer;
 $('list').onclick=e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
@@ -409,7 +460,7 @@ const shown=new Set();
 $('rec').onclick=async()=>{
   const box=$('recs');
   const show=b=>box.innerHTML=`<div class="body"><h2>내 취향 추천</h2>${b}<form method="dialog"><button>닫기</button></form></div>`;
-  const mine=items.filter(ref).slice(0,40);
+  const mine=items.filter(x=>ref(x)&&!x.wish).slice(0,40);
   show('<p>취향을 분석하는 중이에요. 조금 걸려요…</p>');if(!box.open)box.showModal();
   if(!keys.tmdb||!mine.some(x=>x.my>=3.5)){show('<p>TMDB 키를 저장하고, 별 3.5개 이상 준 작품을 먼저 넣어 주세요.</p>');return}
   const seen=new Set(items.filter(ref).map(x=>ref(x)[0])),taste=new Map(),count=new Map(),cand=new Map();
@@ -468,13 +519,16 @@ async function aiRec(){
   const box=$('recs');
   const show=b=>box.innerHTML=`<div class="body"><h2>AI 추천</h2>${b}<form method="dialog"><button>닫기</button></form></div>`;
   show('<p>AI가 취향을 읽는 중이에요…</p>');if(!box.open)box.showModal();
-  if(!items.length){show('<p>작품을 먼저 넣어 주세요.</p>');return}
+  if(!items.some(x=>!x.wish)){show('<p>작품을 먼저 넣어 주세요.</p>');return}
   try{
-    const mine=items.slice(0,100).map(x=>`${x.title} (${x.year}) ${x.my}`).join('\n');
+    const mine=items.filter(x=>!x.wish).slice(0,100).map(x=>`${x.title} (${x.year}) ${x.my}`).join('\n');
     const skip=[...aiShown].join(', ');
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':keys.gemini},body:JSON.stringify({
+    const ask=()=>fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':keys.gemini},body:JSON.stringify({
       contents:[{parts:[{text:`다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 14개를 추천해라. 장르와 나라를 다양하게 하라.${skip?' 다음은 제외: '+skip:''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 한 문장"}]`}]}],
       generationConfig:{responseMimeType:'application/json'}})});
+    let res=await ask();
+    for(const wait of [2000,5000]){if(res.status<500)break;await new Promise(r=>setTimeout(r,wait));res=await ask()}
+    if(res.status>=500){const code=res.status;await basicRec();box.querySelector('h2')?.insertAdjacentHTML('afterend',`<p class="meta">AI 서버가 잠시 바빠서(${code}) 기본 추천을 보여드려요.</p>`);return}
     if(!res.ok)throw new Error(res.status===429?'무료 사용 한도를 넘었어요. 잠시 후나 내일 다시 눌러 주세요.':'Gemini 요청 오류 ('+res.status+'). 키를 확인해 주세요.');
     const data=await res.json();
     const list=JSON.parse(data.candidates[0].content.parts.map(p=>p.text||'').join(''));
@@ -493,16 +547,17 @@ async function aiRec(){
 }
 $('rec').onclick=()=>keys.gemini&&keys.tmdb?aiRec():basicRec();
 $('stat').onclick=()=>{
+  const seen=items.filter(x=>!x.wish);
   const avg=a=>a.reduce((t,v)=>t+v,0)/a.length;
   const bars=(title,list)=>{const max=Math.max(...list.map(v=>v[1]),1);return `<p class="meta">${title}</p>`+list.map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${n/max*55}%"></i><b>${n}</b></div>`).join('')};
   const tally=a=>Object.entries(a.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]);
   let h='<p>아직 기록이 없어요.</p>';
-  if(items.length){
-    const both=items.filter(x=>x.aud!=null),gap=both.length?Math.round(avg(both.map(x=>x.my*20-x.aud))):null;
+  if(seen.length){
+    const both=seen.filter(x=>x.aud!=null),gap=both.length?Math.round(avg(both.map(x=>x.my*20-x.aud))):null;
     const num=(v,l)=>`<div><b>${v}</b><span class="meta">${l}</span></div>`;
-    h=`<div class="nums">${num(items.length+'편','본 작품')}${num('★ '+avg(items.map(x=>x.my)).toFixed(1),'평균 별점')}${num(gap===null?'-':(gap>0?'+':'')+gap,'관객 점수와 차이')}</div>`
-      +bars('많이 본 장르',tally(items.flatMap(x=>x.genres)).slice(0,5))
-      +bars('별점 분포',tally(items.map(x=>'★ '+x.my)).sort((a,b)=>b[0].slice(2)-a[0].slice(2)));
+    h=`<div class="nums">${num(seen.length+'편','본 작품')}${num('★ '+avg(seen.map(x=>x.my)).toFixed(1),'평균 별점')}${num(gap===null?'-':(gap>0?'+':'')+gap,'관객 점수와 차이')}</div>`
+      +bars('많이 본 장르',tally(seen.flatMap(x=>x.genres)).slice(0,5))
+      +bars('별점 분포',tally(seen.map(x=>'★ '+x.my)).sort((a,b)=>b[0].slice(2)-a[0].slice(2)));
   }
   $('recs').innerHTML=`<div class="body"><h2>내 취향 통계</h2>${h}<form method="dialog"><button>닫기</button></form></div>`;
   $('recs').showModal();
@@ -554,15 +609,16 @@ async function peek(r,kind,tile){
     if(!box.open||box.dataset.id!==key)return;
     const who=d.created_by?.length?d.created_by:(d.credits?.crew||[]).filter(c=>c.job==='Director');
     const rows=[[kind==='tv'?'제작':'감독',who.map(p=>p.name).join(', ')],['출연',(d.credits?.cast||[]).slice(0,6).map(p=>p.name).join(', ')],[kind==='tv'?'회차':'상영 시간',kind==='tv'?(d.number_of_episodes?d.number_of_episodes+'화':''):d.runtime?d.runtime+'분':'']];
-    box.innerHTML=`${d.backdrop_path?`<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">`:''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date||r.first_air_date||'').slice(0,4))} | ${esc((d.genres||[]).map(g=>g.name).join(', '))} | TMDB ${Number(d.vote_average||0).toFixed(1)}</div><p>${esc(d.overview||'등록된 줄거리가 없어요.')}</p>${rows.filter(v=>v[1]).map(v=>`<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`).join('')}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(4)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><form method="dialog"><button>닫기</button></form></div></div>`;
-    $('peekAdd').onclick=async()=>{
-      const my=+$('peekScore').value,seasons=(d.seasons||[]).filter(v=>v.season_number>0);
+    box.innerHTML=`${d.backdrop_path?`<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">`:''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date||r.first_air_date||'').slice(0,4))} | ${esc((d.genres||[]).map(g=>g.name).join(', '))} | TMDB ${Number(d.vote_average||0).toFixed(1)}</div><p>${esc(d.overview||'등록된 줄거리가 없어요.')}</p>${rows.filter(v=>v[1]).map(v=>`<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`).join('')}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(4)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
+    const put=async wish=>{
+      const my=wish?0:+$('peekScore').value,seasons=(d.seasons||[]).filter(v=>v.season_number>0);
       $('peekAdd').disabled=true;box.close();
       if(kind==='tv'&&seasons.length>1){$('explore').close();$('title').scrollIntoView()}
-      await pick({...r,media_type:kind},my);
+      await pick({...r,media_type:kind},my,undefined,wish);
       if(items.some(x=>ref(x)?.[0]===kind+r.id))tile.remove();
       else if($('explore').open)$('exMsg').textContent=$('msg').textContent;
     };
+    $('peekAdd').onclick=()=>put(false);$('peekWish').onclick=()=>put(true);
   }catch(e){box.innerHTML=`<div class="body"><p>정보를 가져오지 못했어요. ${esc(e.message)}</p><form method="dialog"><button>닫기</button></form></div>`}
 }
 function exReset(){exPage=0;$('exList').innerHTML='';if(exGenre)exLoad()}
@@ -603,9 +659,10 @@ addEventListener('scroll',()=>{$('top').hidden=scrollY<600},{passive:true});
 $('top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 $('setup').hidden=!(keys.omdb||location.hash==='#edit'||location.protocol==='file:');
 addEventListener('hashchange',()=>location.reload());
-render();
+showTab(false);
+sync();
 if(location.hash!=='#edit'&&!keys.omdb){
-  fetch('list.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+  fetch('list.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!Array.isArray(d))return;
     viewer=true;items=d;document.body.classList.add('viewer');render();
   }).catch(()=>{});
