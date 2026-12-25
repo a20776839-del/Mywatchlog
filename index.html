@@ -188,6 +188,11 @@ dialog .body{padding:18px 14px}
 #find{width:200px}
 #msg{margin:8px 0}
 @media(max-width:700px){#find{width:100%}}
+#fType{padding-left:0;margin-left:-5px}
+#results:not(:empty){max-height:min(360px,50vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+#results>*{flex:none}
+#results>.hit:last-child{border-bottom:0}
+#results>button.row:first-child{margin-top:12px}
 </style>
 </head>
 <body>
@@ -197,7 +202,7 @@ dialog .body{padding:18px 14px}
 
 <form id="add" class="row">
 <input id="title" class="grow" placeholder="제목 (예: 기생충)" required>
-<select id="score" aria-label="내 별점"></select>
+<select id="score" aria-label="내 별점" hidden></select>
 <button class="primary">찾기</button>
 </form>
 <p id="msg" role="status"></p>
@@ -236,7 +241,7 @@ const save=(k,v)=>{if(viewer)return;try{localStorage.setItem(k,JSON.stringify(v)
 let items=load('watch-items',[]), keys=load('watch-keys',{});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const scoreOptions=v=>Array.from({length:10},(_,i)=>(10-i)/2).map(n=>`<option value="${n}" ${n==v?'selected':''}>★ ${n}</option>`).join('');
-$('score').innerHTML=scoreOptions(4);
+$('score').innerHTML=scoreOptions(3);
 $('omdb').value=keys.omdb||''; $('tmdb').value=keys.tmdb||''; $('mdb').value=keys.mdb||''; $('gemini').value=keys.gemini||'';$('gh').value=keys.gh||'';
 $('setup').open=!keys.omdb;
 $('saveKeys').onclick=()=>{keys={omdb:$('omdb').value.trim(),tmdb:$('tmdb').value.trim(),mdb:$('mdb').value.trim(),gemini:$('gemini').value.trim(),gh:$('gh').value.trim()};save('watch-keys',keys);$('setup').open=false;$('msg').textContent='키를 저장했어요.';sync()};
@@ -317,7 +322,7 @@ async function audience(id,series){
   }catch(e){audErr=e.message;return null}
 }
 let tab=false;
-function showTab(w){tab=w;$('score').hidden=w;$('results').innerHTML='';[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.tab===w));render()}
+function showTab(w){tab=w;$('results').innerHTML='';[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.tab===w));render()}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(!!b.dataset.tab)};
 function add(entry){
   const old=items.find(x=>x.id===entry.id);
@@ -365,7 +370,7 @@ async function pick(r,my,sn,wish){
     const d=await tmdb(`${r.media_type}/${r.id}`,'&append_to_response=external_ids');
     const seasons=(d.seasons||[]).filter(v=>v.season_number>0);
     if(r.media_type==='tv'&&seasons.length>1&&sn===undefined){
-      $('results').innerHTML='';$('msg').textContent='어느 시즌을 보셨어요?';
+      $('results').innerHTML='';$('results').scrollTop=0;$('msg').textContent='어느 시즌을 보셨어요?';
       for(const v of [...seasons,{season_number:0}]){
         const b=document.createElement('button');b.type='button';b.className='row';
         b.textContent=v.season_number?`시즌 ${v.season_number}${v.episode_count?` (${v.episode_count}화)`:''}`:'전체';
@@ -593,7 +598,7 @@ $('recs').onclick=e=>{
   const no=e.target.closest('[data-no]');
   if(no){save('watch-no',[...load('watch-no',[]),no.dataset.no]);no.parentElement.remove();return}
   const b=e.target.closest('[data-name]');
-  if(b){$('recs').close();$('title').value=b.dataset.name;$('title').scrollIntoView();$('msg').textContent='보셨다면 별점을 고르고 "찾기"를 눌러 주세요.';$('score').focus()}
+  if(b){$('recs').close();$('title').value=b.dataset.name;$('title').scrollIntoView();$('msg').textContent='보셨다면 "찾기"를 눌러 주세요.';$('title').focus({preventScroll:true})}
   else if(e.target===$('recs'))$('recs').close();
 };
 let exGenre='',exPage=0,exRun=0;
@@ -635,7 +640,7 @@ async function peek(r,kind,tile){
     if(!box.open||box.dataset.id!==key)return;
     const who=d.created_by?.length?d.created_by:(d.credits?.crew||[]).filter(c=>c.job==='Director');
     const rows=[[kind==='tv'?'제작':'감독',who.map(p=>p.name).join(', ')],['출연',(d.credits?.cast||[]).slice(0,6).map(p=>p.name).join(', ')],[kind==='tv'?'회차':'상영 시간',kind==='tv'?(d.number_of_episodes?d.number_of_episodes+'화':''):d.runtime?d.runtime+'분':'']];
-    box.innerHTML=`${d.backdrop_path?`<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">`:''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date||r.first_air_date||'').slice(0,4))} | ${esc((d.genres||[]).map(g=>g.name).join(', '))} | TMDB ${Number(d.vote_average||0).toFixed(1)}</div><p>${esc(d.overview||'등록된 줄거리가 없어요.')}</p>${rows.filter(v=>v[1]).map(v=>`<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`).join('')}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(4)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
+    box.innerHTML=`${d.backdrop_path?`<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">`:''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date||r.first_air_date||'').slice(0,4))} | ${esc((d.genres||[]).map(g=>g.name).join(', '))} | TMDB ${Number(d.vote_average||0).toFixed(1)}</div><p>${esc(d.overview||'등록된 줄거리가 없어요.')}</p>${rows.filter(v=>v[1]).map(v=>`<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`).join('')}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
     const put=async wish=>{
       const my=wish?0:+$('peekScore').value,seasons=(d.seasons||[]).filter(v=>v.season_number>0);
       $('peekAdd').disabled=true;box.close();
