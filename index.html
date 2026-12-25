@@ -5,236 +5,1034 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ㅂㅈㅎ 평점</title>
 <style>
-:root{color-scheme:dark;--card:#1b1b1f;--bg:#111114;--ink:#eee;--sub:#9b9ba3;--line:#2e2e35}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-main{max-width:1080px;margin:auto;padding:32px 20px}
-h1{font-size:24px;margin:0 0 20px}
-input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:100%}
-button{cursor:pointer}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.grow{flex:1 1 220px}
-.meta,#msg{color:var(--sub);font-size:13px}
-details{margin:12px 0}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px 14px}
-.item{background:var(--card);border-radius:8px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
-.item img,.noimg{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
-.noimg{display:grid;place-items:center;color:var(--sub)}
-.info{padding:10px;flex:1}
-.info strong{font-size:15px}
-.rate{position:relative;display:inline-block;font-size:24px;letter-spacing:2px;color:#4a4a52;white-space:nowrap;margin:4px 0}
-.rate i{position:absolute;left:0;top:0;overflow:hidden;font-style:normal;color:#ffc247}
-.rate select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-.rate:focus-within{outline:2px solid #ffc247}
-.scores{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 0;border-top:1px solid var(--line);padding-top:6px;text-align:center}
-.scores span{font-size:11px;color:var(--sub)}
-.scores b{display:block;font-size:14px;color:var(--ink)}
-[data-del]{display:block;margin:6px 0 0 auto;border:0;background:none;color:var(--sub);font-size:12px;padding:0}
-#list.rows{display:block}
-.rows .item{justify-content:center;min-height:220px;margin-bottom:12px;background:linear-gradient(90deg,var(--card) calc(100% - 391px),#1b1b1f00 calc(100% - 290px)),var(--img,none) right center/auto 100% no-repeat,var(--card)}
-.rows .item img,.rows .noimg{display:none}
-.rows .info{flex:none;width:300px;max-width:100%;padding:14px 18px;text-shadow:0 1px 3px #000}
-.icon{width:38px;height:38px;padding:0;display:inline-grid;place-items:center}
-.push{margin-left:auto}
-#list{margin-bottom:16px}
-/* clean */
-main{max-width:1120px;padding-top:40px}
-h1{font-size:28px;letter-spacing:-.02em;margin-bottom:18px}
-#add{gap:0;background:var(--card);border-radius:12px;padding:6px;flex-wrap:nowrap}
-#add input,#add select{border:0;background:none;min-width:0}
-#add .grow{flex:1}
-#add button{background:#eee;color:#111;border:0;border-radius:8px;padding:8px 18px;white-space:nowrap}
-.row select{border-color:transparent;background-color:transparent;color:var(--sub)}
-.row .icon{border:0;background:none;color:var(--sub)}
-.row .icon:hover{background:var(--card);color:var(--ink)}
-#msg{margin:6px 0;min-height:1.2em}
-#list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:32px 20px;margin-top:8px}
-#list:not(.rows) .item{background:none;border-radius:0;overflow:visible}
-#list:not(.rows) .item img,#list:not(.rows) .noimg{border-radius:10px;background:var(--card)}
-#list:not(.rows) .info{padding:10px 2px 0}
-.scores{display:flex;gap:12px;border:0;padding:0;text-align:left}
-.scores b{display:inline;margin-left:4px;font-size:12px}
-[data-del]{margin-top:2px;opacity:0}
-.item:hover [data-del],[data-del]:focus{opacity:1}
-@media(hover:none){[data-del]{opacity:1}}
-details{margin-top:48px;color:var(--sub);font-size:13px}
-/* list v2 */
-.rows .item{position:relative}
-.rows .info{width:340px;padding:14px 22px}
-.rows .info strong{font-size:20px}
-.rows .rate{font-size:20px}
-.rows .info .meta,.rows .scores{opacity:.75}
-.rows [data-del]{position:absolute;top:8px;right:8px;margin:0;width:28px;height:28px;border-radius:50%;background:#000a;color:#fff;font-size:0;text-shadow:none}
-.rows [data-del]::after{content:"×";font-size:18px}
-.rows [data-del].confirm{width:auto;padding:0 10px;font-size:12px}
-.rows [data-del].confirm::after{content:none}
-/* bigger text */
-.item .meta{font-size:14px}
-.info strong,.rows .info strong{font-size:21px}
-#list:not(.rows) .info strong{font-size:16px}
-.item .rate{font-size:21px}
-.item .scores span{font-size:12px}
-.item .scores b{font-size:13.5px}
-.item{cursor:pointer}
-dialog{width:min(600px,92vw);max-height:85vh;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#000b}
-dialog img{display:block;width:100%}
-dialog .body{padding:18px 22px;line-height:1.7}
-dialog h2{margin:0;font-size:22px}
-.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 14px}
-.picks button{padding:0;border:0;background:none}
-#list:not(.rows) .info,#list:not(.rows) .info div.meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.info strong + .meta{margin-left:5px}
-.reco{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px;padding:8px}
-dialog .reco img{width:64px;height:96px;object-fit:cover;flex:none}
-.bar{display:flex;align-items:center;gap:8px;margin:3px 0}
-.bar span{width:90px;flex:none;font-size:13px}
-.bar i{height:10px;background:#ffc247;border-radius:3px}
-.nums{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:16px 0 8px}
-.nums b{display:block;font-size:26px}
-dialog .bar + p.meta{margin-top:24px}
-.bar i{height:6px}
-.bar b{font-weight:400;font-size:13px}
-#explore{width:min(820px,94vw)}
-#exList{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:12px}
-#exList button{padding:0;border:0;background:none;text-align:left;font-size:13px}
-#exList img{aspect-ratio:2/3;object-fit:cover;border-radius:6px}
-#exGenres [aria-pressed=true]{background:#eee;color:#111}
-/* polish */
-button,select,input{transition:background-color .15s,border-color .15s}
-button:hover{border-color:var(--sub)}
-dialog{box-shadow:0 20px 60px #000a;border:1px solid var(--line);border-radius:16px}
-dialog h2{margin:0 0 6px;font-size:22px}
-dialog .body{padding:24px}
-dialog p{margin:14px 0}
-dialog form[method=dialog]{margin-top:16px}
-.acts{margin:18px 0 0}
-.acts form[method=dialog]{margin:0 0 0 auto}
-#peekAdd{background:#eee;color:#111;border:0}
-#exList{gap:16px 12px}
-#exList button:hover img{filter:brightness(1.15)}
-dialog{scrollbar-width:none}
-dialog::-webkit-scrollbar{display:none}
-#list:not(.rows) .item img,#exList img{transition:transform .2s ease,filter .2s}
-@media(hover:hover){#list:not(.rows) .item img:hover,#exList button:hover img{transform:scale(1.04)}}
-@media(prefers-reduced-motion:reduce){#list img,#exList img{transition:none}}
-#exClose{position:sticky;top:12px;float:right;margin:12px 12px 0 0;z-index:2;width:36px;height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1}
-button{display:inline-flex;align-items:center;justify-content:center;line-height:1.3}
-button[hidden]{display:none}
-button.reco{justify-content:flex-start}
-#exList button{display:block}
-.picks button{display:block}
-#exClose,.icon{display:inline-flex;align-items:center;justify-content:center}
-#exClose{float:right}
-.rows [data-del]{display:flex;align-items:center;justify-content:center;padding:0}
-.rows [data-del]::after{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:var(--x) center/contain no-repeat;mask:var(--x) center/contain no-repeat}
-.rows{--x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}
-#exMore:not(.err){display:none}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw;padding:10px 12px 10px 18px;border-radius:10px;background:#eee;color:#111;z-index:10}
-#toast[hidden]{display:none}
-#toast button{background:#111;color:#fff;border:0;white-space:nowrap}
-.recoWrap{position:relative;margin-bottom:10px}
-.recoWrap .reco{margin:0;padding-right:44px}
-.recoWrap .no{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub)}
-.recoWrap .no:hover{background:var(--line);color:var(--ink)}
-.ph{display:block;overflow:hidden;border-radius:6px;margin-bottom:6px}
-.ph img{display:block}
-.viewer #add,.viewer #results,.viewer #msg,.viewer #rec,.viewer #browse,.viewer #refresh,.viewer #setup,.viewer [data-del],.viewer .rate select{display:none}
-.viewer .item{cursor:default}
-#top{position:fixed;right:20px;bottom:20px;width:44px;height:44px;padding:0;border-radius:50%;z-index:5}
-#top[hidden]{display:none}
-:root{--sub:#b6b6bf}
-#exTop{position:sticky;bottom:16px;display:flex;margin:0 16px 0 auto;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:0 4px 14px #000a}
-#exTop[hidden]{display:none}
-@media(max-width:700px){
-input,select{font-size:16px}
-main{padding:20px 14px}
-h1{font-size:24px}
-#add select{padding-left:2px;padding-right:2px}
-#add button{padding:8px 12px}
-#find{order:9;width:100%}
-#list:not(.rows){grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
-.scores{flex-wrap:wrap;gap:2px 10px}
-.rows .item{display:block;min-height:0;background:var(--card)}
-.rows .item[style]::before{content:"";display:block;aspect-ratio:16/9;background:var(--img) center/cover}
-.rows .info{width:auto;max-width:none;padding:12px 14px 14px;text-shadow:none}
-.rows .info .meta,.rows .scores{opacity:1}
-.rows [data-del]{opacity:1}
-#exList{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
-dialog .body{padding:18px 14px}
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+    clip-path: inset(0 0 100%0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0-60px 0);
+  }
 }
-#add #wishAdd{background:none;color:var(--ink);margin-left:4px}
-#tabs [aria-pressed=true]{background:#eee;color:#111}
-.wishsel{display:block;margin:6px 0}
-.viewer .wishsel{display:none}
-.recoWrap .wishBtn{position:absolute;right:8px;bottom:8px;padding:2px 10px;font-size:12px}
-/* 검색 결과 */
-#results{display:flex;flex-direction:column}
-#results:not(:empty){margin-bottom:28px}
-#results>button.row{justify-content:flex-start;margin:0 0 6px;padding:10px 14px}
-.hit{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
-.hitMain{flex:1;min-width:0;display:flex;justify-content:flex-start;gap:14px;text-align:left;border:0;background:none;padding:0}
-.hitMain img,.nop{width:56px;height:84px;object-fit:cover;border-radius:6px;flex:none;background:var(--card)}
-.hitMain>span:last-child{min-width:0;display:flex;flex-direction:column;gap:3px}
-.hitMain b{font-size:16px}
-.plot{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.hitWish{flex:none;min-width:60px;height:36px}
-/* 버튼 줄 */
-#tabs{gap:20px;margin:20px 0 14px;border-bottom:1px solid var(--line)}
-#tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--sub);padding:8px 2px}
-#tabs [aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--ink)}
-#rec,#browse,#stat,#find{height:36px}
-#rec,#browse,#stat{padding:0 14px}
-#find{width:200px}
-#msg{margin:8px 0}
-@media(max-width:700px){#find{width:100%}}
-#fType{padding-left:0;margin-left:-5px}
-#results:not(:empty){max-height:min(360px,50vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:0 12px}
-#results>*{flex:none}
-#results>.hit:last-child{border-bottom:0}
-#results>button.row:first-child{margin-top:12px}
-/* 다듬기 */
-#list>p{grid-column:1/-1}
-#results:not(:empty){scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:#17171b;border:0}
-.hit{padding:10px 0;gap:8px}
-.hitMain{align-items:center}
-.hitMain img,.nop{width:46px;height:69px}
-.plot{-webkit-line-clamp:1}
-.hitBtn{flex:none;min-width:56px;height:32px;padding:0 12px;font-size:13px}
-.head{display:flex;align-items:center;gap:6px;margin-bottom:16px}
-dialog .head h2{flex:1;margin:0}
-dialog .head form[method=dialog]{margin:0}
-.head button{width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub)}
-.head button:hover{background:var(--line);color:var(--ink)}
-.recoWrap{display:flex;align-items:center;gap:8px;margin:0;border-top:1px solid var(--line);padding:10px 0}
-.recoWrap .reco{flex:1;min-width:0;border:0;background:none;padding:0}
-.reco>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:2px}
-.reco .plot{-webkit-line-clamp:2}
-.side{display:flex;flex-direction:column;gap:6px;flex:none;width:76px}
-.recoWrap .side button{position:static;width:100%;height:30px;padding:0;border-radius:6px;font-size:12px}
-.recoWrap .side .no{border:0;background:none}
-#title,#title:focus,#find:focus{outline:none;box-shadow:none}
-#msg:empty{min-height:0;margin:0}
-#add{margin-bottom:8px}
-main{position:relative}
-#results:not(:empty){position:absolute;z-index:8;width:calc(100% - 40px);margin:0;background:var(--card);box-shadow:0 18px 40px #000c;max-height:min(420px,60vh);padding:4px 14px}
-@media(max-width:700px){#results:not(:empty){width:calc(100% - 28px)}}
-/* 검색 목록: 검색창과 한 덩어리, 4개씩 */
-#add:has(+#msg:empty+#results:not(:empty)){margin-bottom:0;border-radius:12px 12px 0 0}
-#msg:empty+#results:not(:empty){border-top:1px solid var(--line);border-radius:0 0 12px 12px}
-#results:not(:empty){max-height:345px;padding:0 6px;scroll-behavior:smooth}
-.hit{height:86px;padding:0 8px;transition:background-color .2s}
-#results>.hit:not(:last-child){border-bottom:1px solid var(--line)}
-.hit:hover{background:#ffffff0a}
-.hitBtn{border:0;background:none;color:var(--sub)}
-.hit:hover .hitBtn{color:var(--ink)}
-.hitBtn:hover{background:var(--line)}
-/* 부드럽게 */
-#results:not(:empty){max-height:min(390px,60vh);animation:drop .22s ease-out}
-#results:not(:empty)::after{content:"";flex:none;position:sticky;bottom:0;height:40px;margin-top:-40px;pointer-events:none;background:linear-gradient(#1b1b1f00,var(--card))}
-.hitBtn{transition:color .2s,background-color .2s}
-@keyframes drop{from{opacity:0;transform:translateY(-6px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 -60px 0)}}
-@media(prefers-reduced-motion:reduce){#results{animation:none!important;scroll-behavior:auto!important}}
+:root {
+  color-scheme: dark;
+  --card: #1b1b1f;
+  --bg: #111114;
+  --ink: #eee;
+  --sub: #9b9ba3;
+  --line: #2e2e35;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.5 "Apple SD Gothic Neo",
+    "Malgun Gothic",
+    sans-serif;
+}
+main {
+  margin: auto;
+  max-width: 1120px;
+  padding: 40px 20px 32px;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  max-width: 100%;
+}
+.rate select,
+button {
+  cursor: pointer;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.grow {
+  flex: 1 1 220px;
+}
+#msg,
+.meta,
+details {
+  color: var(--sub);
+  font-size: 13px;
+}
+details {
+  margin: 48px 0 12px;
+}
+#list {
+  display: grid;
+  margin-bottom: 16px;
+}
+.item,
+.rate i {
+  overflow: hidden;
+}
+.item {
+  background: var(--card);
+  border-radius: 8px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.item img,
+.noimg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+}
+.noimg {
+  display: grid;
+  place-items: center;
+  color: var(--sub);
+}
+.info {
+  padding: 10px;
+  flex: 1;
+}
+.rate {
+  position: relative;
+  display: inline-block;
+  font-size: 24px;
+  letter-spacing: 2px;
+  color: #4a4a52;
+  white-space: nowrap;
+  margin: 4px 0;
+}
+.rate i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-style: normal;
+  color: #ffc247;
+}
+.rate select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.rate:focus-within {
+  outline: 2px solid #ffc247;
+}
+.scores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 6px 0 0;
+  border-top: 1px solid var(--line);
+}
+.scores span,
+[data-del] {
+  font-size: 11px;
+  color: var(--sub);
+}
+.scores b {
+  color: var(--ink);
+  display: inline;
+  margin-left: 4px;
+  font-size: 12px;
+}
+[data-del] {
+  border: 0;
+  background: 0 0;
+  font-size: 12px;
+  padding: 0;
+}
+#list.rows,
+[data-del] {
+  display: block;
+}
+.rows .item {
+  justify-content: center;
+  min-height: 220px;
+  margin-bottom: 12px;
+  background:
+    linear-gradient(
+      90deg,
+      var(--card) calc(100% - 391px),
+      #1b1b1f00 calc(100% - 290px)
+    ),
+    var(--img, none) right center/auto 100%no-repeat,
+    var(--card);
+}
+.rows .item img,
+.rows .noimg {
+  display: none;
+}
+.rows .info {
+  flex: none;
+  max-width: 100%;
+  text-shadow: 0 1px 3px #000;
+}
+.icon {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+.push {
+  margin-left: auto;
+}
+#add {
+  gap: 0;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 6px;
+  flex-wrap: nowrap;
+}
+#add input,
+#add select {
+  border: 0;
+  background: 0 0;
+  min-width: 0;
+}
+#add .grow {
+  flex: 1;
+}
+#add button {
+  background: #eee;
+  color: #111;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 18px;
+  white-space: nowrap;
+}
+.row select {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--sub);
+}
+.row .icon {
+  border: 0;
+  background: 0 0;
+  color: var(--sub);
+}
+.row .icon:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+#msg {
+  min-height: 1.2em;
+}
+#list {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 32px 20px;
+  margin-top: 8px;
+}
+#list:not(.rows) .item {
+  background: 0 0;
+  border-radius: 0;
+  overflow: visible;
+}
+#list:not(.rows) .item img,
+#list:not(.rows) .noimg {
+  border-radius: 10px;
+  background: var(--card);
+}
+#list:not(.rows) .info {
+  padding: 10px 2px 0;
+}
+.scores {
+  display: flex;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+[data-del] {
+  margin: 2px 0 0 auto;
+  opacity: 0;
+}
+.item:hover [data-del],
+[data-del]:focus {
+  opacity: 1;
+}
+@media (hover: none) {
+  [data-del] {
+    opacity: 1;
+  }
+}
+.rows .item {
+  position: relative;
+}
+.rows .info {
+  width: 340px;
+  padding: 14px 22px;
+}
+.rows .rate {
+  font-size: 20px;
+}
+.rows .info .meta,
+.rows .scores {
+  opacity: 0.75;
+}
+.rows [data-del] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #000a;
+  color: #fff;
+  font-size: 0;
+  text-shadow: none;
+}
+.rows [data-del]::after {
+  font-size: 18px;
+}
+.rows [data-del].confirm {
+  width: auto;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.rows [data-del].confirm::after {
+  content: none;
+}
+.item .meta {
+  font-size: 14px;
+}
+.info strong,
+.item .rate,
+.rows .info strong {
+  font-size: 21px;
+}
+#list:not(.rows) .info strong {
+  font-size: 16px;
+}
+.item .scores span {
+  font-size: 12px;
+}
+.item .scores b {
+  font-size: 13.5px;
+}
+.item {
+  cursor: pointer;
+}
+dialog {
+  width: min(600px, 92vw);
+  max-height: 85vh;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 20px 60px #000a;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  scrollbar-width: none;
+}
+dialog::backdrop {
+  background: #000b;
+}
+dialog img {
+  display: block;
+  width: 100%;
+}
+dialog .body {
+  line-height: 1.7;
+  padding: 24px;
+}
+dialog h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.picks button {
+  padding: 0;
+  border: 0;
+  background: 0 0;
+}
+#list:not(.rows) .info,
+#list:not(.rows) .info div.meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.info strong + .meta {
+  margin-left: 5px;
+}
+.bar,
+.reco {
+  display: flex;
+}
+.reco {
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 10px;
+  padding: 8px;
+}
+dialog .reco img {
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  flex: none;
+}
+.bar {
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+}
+.bar span {
+  width: 90px;
+  flex: none;
+  font-size: 13px;
+}
+.bar i {
+  background: #ffc247;
+  border-radius: 3px;
+  height: 6px;
+}
+.nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  margin: 16px 0 8px;
+}
+.nums b {
+  display: block;
+  font-size: 26px;
+}
+dialog .bar + p.meta {
+  margin-top: 24px;
+}
+.bar b {
+  font-weight: 400;
+  font-size: 13px;
+}
+#explore {
+  width: min(820px, 94vw);
+}
+#exList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  margin-bottom: 12px;
+}
+#exList button {
+  padding: 0;
+  border: 0;
+  background: 0 0;
+  text-align: left;
+  font-size: 13px;
+  display: block;
+}
+#exList img {
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+#exGenres [aria-pressed="true"],
+#peekAdd {
+  background: #eee;
+  color: #111;
+}
+button,
+input,
+select {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+button:hover {
+  border-color: var(--sub);
+}
+dialog p {
+  margin: 14px 0;
+}
+dialog form[method="dialog"] {
+  margin-top: 16px;
+}
+.acts {
+  margin: 18px 0 0;
+}
+.acts form[method="dialog"] {
+  margin: 0 0 0 auto;
+}
+#peekAdd {
+  border: 0;
+}
+#exList {
+  gap: 16px 12px;
+}
+#exList button:hover img {
+  filter: brightness(1.15);
+}
+dialog::-webkit-scrollbar {
+  display: none;
+}
+#exList img,
+#list:not(.rows) .item img {
+  transition:
+    transform 0.2s ease,
+    filter 0.2s;
+}
+@media (hover: hover) {
+  #exList button:hover img,
+  #list:not(.rows) .item img:hover {
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #exList img,
+  #list img {
+    transition: none;
+  }
+}
+#exClose {
+  position: sticky;
+  top: 12px;
+  margin: 12px 12px 0 0;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+}
+button {
+  display: inline-flex;
+  line-height: 1.3;
+}
+button[hidden] {
+  display: none;
+}
+button.reco {
+  justify-content: flex-start;
+}
+.ph img,
+.picks button {
+  display: block;
+}
+#exClose,
+.icon,
+.rows [data-del],
+button {
+  align-items: center;
+  justify-content: center;
+}
+#exClose,
+.icon {
+  display: inline-flex;
+}
+#exClose {
+  float: right;
+}
+.rows [data-del] {
+  display: flex;
+  padding: 0;
+}
+.rows [data-del]::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--x) center/contain no-repeat;
+  mask: var(--x) center/contain no-repeat;
+}
+.rows {
+  --x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+}
+#exMore:not(.err) {
+  display: none;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: max-content;
+  max-width: 92vw;
+  padding: 10px 12px 10px 18px;
+  border-radius: 10px;
+  background: #eee;
+  color: #111;
+  z-index: 10;
+}
+#toast[hidden] {
+  display: none;
+}
+#toast button {
+  background: #111;
+  color: #fff;
+  border: 0;
+  white-space: nowrap;
+}
+.recoWrap {
+  position: relative;
+}
+.recoWrap .reco {
+  margin: 0;
+}
+#top,
+.recoWrap .no {
+  padding: 0;
+  border-radius: 50%;
+}
+.recoWrap .no {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: 0 0;
+  color: var(--sub);
+}
+.head button:hover,
+.recoWrap .no:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+.ph {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+#exTop[hidden],
+#top[hidden],
+.viewer #add,
+.viewer #browse,
+.viewer #msg,
+.viewer #rec,
+.viewer #refresh,
+.viewer #results,
+.viewer #setup,
+.viewer .rate select,
+.viewer [data-del] {
+  display: none;
+}
+.viewer .item {
+  cursor: default;
+}
+#top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 44px;
+  height: 44px;
+  z-index: 5;
+}
+:root {
+  --sub: #b6b6bf;
+}
+#exTop {
+  position: sticky;
+  bottom: 16px;
+  display: flex;
+  margin: 0 16px 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px #000a;
+}
+@media (max-width: 700px) {
+  input,
+  select {
+    font-size: 16px;
+  }
+  main {
+    padding: 20px 14px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  #add select {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  #add button {
+    padding: 8px 12px;
+  }
+  #find {
+    order: 9;
+    width: 100%;
+  }
+  #list:not(.rows) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+  .scores {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .rows .item {
+    display: block;
+    min-height: 0;
+    background: var(--card);
+  }
+  .rows .item[style]::before {
+    content: "";
+    display: block;
+    aspect-ratio: 16/9;
+    background: var(--img) center/cover;
+  }
+  .rows .info {
+    width: auto;
+    max-width: none;
+    padding: 12px 14px 14px;
+    text-shadow: none;
+  }
+  .rows .info .meta,
+  .rows .scores,
+  .rows [data-del] {
+    opacity: 1;
+  }
+  #exList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 8px;
+  }
+  dialog .body {
+    padding: 18px 14px;
+  }
+}
+#add #wishAdd {
+  background: 0 0;
+  color: var(--ink);
+  margin-left: 4px;
+}
+#tabs [aria-pressed="true"] {
+  background: #eee;
+  color: #111;
+}
+.wishsel {
+  display: block;
+  margin: 6px 0;
+}
+.viewer .wishsel {
+  display: none;
+}
+.recoWrap .wishBtn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+#results {
+  display: flex;
+  flex-direction: column;
+}
+#results > button.row {
+  justify-content: flex-start;
+  margin: 0 0 6px;
+  padding: 10px 14px;
+}
+.hit {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.hitMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  border: 0;
+  background: 0 0;
+  padding: 0;
+}
+.hitMain img,
+.nop {
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+  background: var(--card);
+}
+.hitMain > span:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hitMain b {
+  font-size: 16px;
+}
+.plot {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hitWish {
+  flex: none;
+  min-width: 60px;
+}
+#tabs {
+  gap: 20px;
+  margin: 20px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+#tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: 0 0;
+  color: var(--sub);
+  padding: 8px 2px;
+}
+#tabs [aria-pressed="true"] {
+  background: 0 0;
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+#browse,
+#find,
+#rec,
+#stat,
+.hitWish {
+  height: 36px;
+}
+#browse,
+#rec,
+#stat {
+  padding: 0 14px;
+}
+#find {
+  width: 200px;
+}
+#msg {
+  margin: 8px 0;
+}
+@media (max-width: 700px) {
+  #find {
+    width: 100%;
+  }
+}
+#fType {
+  padding-left: 0;
+  margin-left: -5px;
+}
+#results:not(:empty) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  background: #17171b;
+  border: 0;
+}
+#results > * {
+  flex: none;
+}
+#results > .hit:last-child {
+  border-bottom: 0;
+}
+#results > button.row:first-child {
+  margin-top: 12px;
+}
+#list > p {
+  grid-column: 1/-1;
+}
+.hit {
+  gap: 8px;
+}
+.hitMain {
+  align-items: center;
+}
+.hitMain img,
+.nop {
+  width: 46px;
+  height: 69px;
+}
+.plot {
+  -webkit-line-clamp: 1;
+}
+.hitBtn {
+  flex: none;
+  min-width: 56px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.head,
+.recoWrap {
+  display: flex;
+  align-items: center;
+}
+.head {
+  gap: 6px;
+  margin-bottom: 16px;
+}
+dialog .head h2 {
+  flex: 1;
+  margin: 0;
+}
+dialog .head form[method="dialog"] {
+  margin: 0;
+}
+.head button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--sub);
+}
+.recoWrap {
+  gap: 8px;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.recoWrap .reco {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: 0 0;
+  padding: 0;
+}
+.reco > span,
+.side {
+  display: flex;
+  flex-direction: column;
+}
+.reco > span {
+  align-items: flex-start;
+  min-width: 0;
+  gap: 2px;
+}
+.reco .plot {
+  -webkit-line-clamp: 2;
+}
+.side {
+  gap: 6px;
+  flex: none;
+  width: 76px;
+}
+.recoWrap .side button {
+  position: static;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.head button,
+.recoWrap .side .no {
+  border: 0;
+  background: 0 0;
+}
+#find:focus,
+#title,
+#title:focus {
+  outline: 0;
+  box-shadow: none;
+}
+#msg:empty {
+  min-height: 0;
+  margin: 0;
+}
+#add {
+  margin-bottom: 8px;
+}
+main {
+  position: relative;
+}
+#results:not(:empty) {
+  position: absolute;
+  z-index: 8;
+  width: calc(100% - 40px);
+  margin: 0;
+  background: var(--card);
+  box-shadow: 0 18px 40px #000c;
+}
+@media (max-width: 700px) {
+  #results:not(:empty) {
+    width: calc(100% - 28px);
+  }
+}
+#add:has(+ #msg:empty + #results:not(:empty)) {
+  margin-bottom: 0;
+  border-radius: 12px 12px 0 0;
+}
+#msg:empty + #results:not(:empty) {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+}
+#results:not(:empty) {
+  max-height: 345px;
+  padding: 0 6px;
+  scroll-behavior: smooth;
+  max-height: min(390px, 60vh);
+  animation: drop 0.22s ease-out;
+}
+.hit {
+  height: 86px;
+  padding: 0 8px;
+  transition: background-color 0.2s;
+}
+#results > .hit:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+.hit:hover {
+  background: #ffffff0a;
+}
+.hitBtn {
+  border: 0;
+  background: 0 0;
+  color: var(--sub);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.hit:hover .hitBtn {
+  color: var(--ink);
+}
+.hitBtn:hover {
+  background: var(--line);
+}
+#results:not(:empty)::after {
+  content: "";
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  height: 40px;
+  margin-top: -40px;
+  pointer-events: none;
+  background: linear-gradient(#1b1b1f00, var(--card));
+}
+@media (prefers-reduced-motion: reduce) {
+  #results {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -244,7 +1042,6 @@ main{position:relative}
 
 <form id="add" class="row">
 <input id="title" class="grow" placeholder="제목 (예: 기생충)" required>
-<select id="score" aria-label="내 별점" hidden></select>
 <button class="primary">찾기</button>
 </form>
 <p id="msg" role="status"></p>
@@ -276,479 +1073,1118 @@ main{position:relative}
 <button type="button" id="top" title="맨 위로" aria-label="맨 위로" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-let viewer=false;
-const save=(k,v)=>{if(viewer)return;try{localStorage.setItem(k,JSON.stringify(v));if(k==='watch-items')changed()}catch{$('msg').textContent='저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.'}};
-let items=load('watch-items',[]), keys=load('watch-keys',{});
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const scoreOptions=v=>Array.from({length:10},(_,i)=>(10-i)/2).map(n=>`<option value="${n}" ${n==v?'selected':''}>★ ${n}</option>`).join('');
-$('score').innerHTML=scoreOptions(3);
-$('omdb').value=keys.omdb||''; $('tmdb').value=keys.tmdb||''; $('mdb').value=keys.mdb||''; $('gemini').value=keys.gemini||'';$('gh').value=keys.gh||'';
-$('setup').open=!keys.omdb;
-$('saveKeys').onclick=()=>{keys={omdb:$('omdb').value.trim(),tmdb:$('tmdb').value.trim(),mdb:$('mdb').value.trim(),gemini:$('gemini').value.trim(),gh:$('gh').value.trim()};save('watch-keys',keys);$('setup').open=false;$('msg').textContent='키를 저장했어요.';sync()};
+const $ = (id) => document.getElementById(id);
+const load = (k, d) => {
+  try {
+    return JSON.parse(localStorage.getItem(k)) ?? d;
+  } catch {
+    return d;
+  }
+};
+let viewer = false;
+const save = (k, v) => {
+  if (viewer) return;
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+    if (k === 'watch-items') changed();
+  } catch {
+    $('msg').textContent = '저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.';
+  }
+};
+let items = load('watch-items', []),
+  keys = load('watch-keys', {});
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const scoreOptions = (v) =>
+  Array.from({ length: 10 }, (_, i) => (10 - i) / 2)
+    .map((n) => `<option value="${n}" ${n == v ? 'selected' : ''}>★ ${n}</option>`)
+    .join('');
+$('omdb').value = keys.omdb || '';
+$('tmdb').value = keys.tmdb || '';
+$('mdb').value = keys.mdb || '';
+$('gemini').value = keys.gemini || '';
+$('gh').value = keys.gh || '';
+$('setup').open = !keys.omdb;
+$('saveKeys').onclick = () => {
+  keys = {
+    omdb: $('omdb').value.trim(),
+    tmdb: $('tmdb').value.trim(),
+    mdb: $('mdb').value.trim(),
+    gemini: $('gemini').value.trim(),
+    gh: $('gh').value.trim(),
+  };
+  save('watch-keys', keys);
+  $('setup').open = false;
+  $('msg').textContent = '키를 저장했어요.';
+  sync();
+};
 
 // list.json 자동 올리기
-let syncTimer,syncing=Promise.resolve(),edits=0;
-function changed(){edits++;localStorage.setItem('watch-dirty','true');clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500)}
-function note(t,bad){$('syncMsg').textContent=t;if(bad)$('msg').textContent=t}
-async function gh(path,opt={}){
-  const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').length>2?location.pathname.split('/')[1]:location.hostname;
-  return fetch(`https://api.github.com/repos/${owner}/${repo}/${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+keys.gh,Accept:'application/vnd.github+json'}});
+let syncTimer,
+  syncing = Promise.resolve(),
+  edits = 0;
+function changed() {
+  edits++;
+  localStorage.setItem('watch-dirty', 'true');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(sync, 1500);
 }
-const fail=s=>new Error(s==401?'토큰이 틀렸거나 만료됐어요.':s==403||s==404?'토큰 권한(Contents 쓰기)을 확인해 주세요.':'GitHub 오류 '+s);
-const sync=()=>syncing=syncing.then(doSync);
-async function doSync(){
-  if(viewer||!keys.gh||!location.hostname.endsWith('.github.io'))return;
-  try{
-    for(let n=0;n<2;n++){
-      const res=await gh('contents/list.json');
-      if(!res.ok&&res.status!==404)throw fail(res.status);
-      const file=res.ok?await res.json():null,sha=file?.sha||'';
-      let dirty=load('watch-dirty',false);
-      if(file&&sha!==load('watch-sha','')){
-        const b64=file.content||(await(await gh('git/blobs/'+sha)).json()).content;
-        const remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+function note(t, bad) {
+  $('syncMsg').textContent = t;
+  if (bad) $('msg').textContent = t;
+}
+async function gh(path, opt = {}) {
+  const owner = location.hostname.split('.')[0],
+    repo = location.pathname.split('/').length > 2 ? location.pathname.split('/')[1] : location.hostname;
+  return fetch(`https://api.github.com/repos/${owner}/${repo}/${path}`, {
+    cache: 'no-store',
+    ...opt,
+    headers: { Authorization: 'Bearer ' + keys.gh, Accept: 'application/vnd.github+json' },
+  });
+}
+const fail = (s) =>
+  new Error(
+    s == 401
+      ? '토큰이 틀렸거나 만료됐어요.'
+      : s == 403 || s == 404
+        ? '토큰 권한(Contents 쓰기)을 확인해 주세요.'
+        : 'GitHub 오류 ' + s,
+  );
+const sync = () => (syncing = syncing.then(doSync));
+async function doSync() {
+  if (viewer || !keys.gh || !location.hostname.endsWith('.github.io')) return;
+  try {
+    for (let n = 0; n < 2; n++) {
+      const res = await gh('contents/list.json');
+      if (!res.ok && res.status !== 404) throw fail(res.status);
+      const file = res.ok ? await res.json() : null,
+        sha = file?.sha || '';
+      let dirty = load('watch-dirty', false);
+      if (file && sha !== load('watch-sha', '')) {
+        const b64 = file.content || (await (await gh('git/blobs/' + sha)).json()).content;
+        const remote = JSON.parse(
+          new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0))),
+        );
         // 처음 연결했거나 양쪽 다 바뀐 경우엔 합치기
-        if(!load('watch-sha','')||dirty){const have=new Set(items.map(x=>x.id)),extra=remote.filter(x=>!have.has(x.id));dirty=dirty||items.length>remote.length-extra.length;items=[...items,...extra]}
-        else items=remote;
-        localStorage.setItem('watch-items',JSON.stringify(items));localStorage.setItem('watch-sha',JSON.stringify(sha));localStorage.setItem('watch-dirty',dirty);render();
+        if (!load('watch-sha', '') || dirty) {
+          const have = new Set(items.map((x) => x.id)),
+            extra = remote.filter((x) => !have.has(x.id));
+          dirty = dirty || items.length > remote.length - extra.length;
+          items = [...items, ...extra];
+        } else items = remote;
+        localStorage.setItem('watch-items', JSON.stringify(items));
+        localStorage.setItem('watch-sha', JSON.stringify(sha));
+        localStorage.setItem('watch-dirty', dirty);
+        render();
       }
-      if(!dirty&&file)return note('연결됐어요.');
-      const before=edits;note('올리는 중…');
-      const bytes=new TextEncoder().encode(JSON.stringify(items));let bin='';bytes.forEach(c=>bin+=String.fromCharCode(c));
-      const put=await gh('contents/list.json',{method:'PUT',body:JSON.stringify({message:'기록 업데이트',content:btoa(bin),...(sha&&{sha})})});
-      if((put.status===409||put.status===422)&&!n)continue;
-      if(!put.ok)throw fail(put.status);
-      localStorage.setItem('watch-sha',JSON.stringify((await put.json()).content.sha));
-      if(before===edits)localStorage.setItem('watch-dirty','false');
+      if (!dirty && file) return note('연결됐어요.');
+      const before = edits;
+      note('올리는 중…');
+      const bytes = new TextEncoder().encode(JSON.stringify(items));
+      let bin = '';
+      bytes.forEach((c) => (bin += String.fromCharCode(c)));
+      const put = await gh('contents/list.json', {
+        method: 'PUT',
+        body: JSON.stringify({ message: '기록 업데이트', content: btoa(bin), ...(sha && { sha }) }),
+      });
+      if ((put.status === 409 || put.status === 422) && !n) continue;
+      if (!put.ok) throw fail(put.status);
+      localStorage.setItem('watch-sha', JSON.stringify((await put.json()).content.sha));
+      if (before === edits) localStorage.setItem('watch-dirty', 'false');
       return note('공개 목록에 올렸어요. 남들에게는 1~2분 뒤 보여요.');
     }
-  }catch(e){note('자동 올리기 실패: '+e.message,true)}
+  } catch (e) {
+    note('자동 올리기 실패: ' + e.message, true);
+  }
 }
 
-async function get(url){
-  const r=await fetch(url);
-  if(!r.ok) throw new Error(r.status==401?'API 키를 확인해 주세요.':'정보를 가져오지 못했어요 ('+r.status+')');
+async function get(url) {
+  const r = await fetch(url);
+  if (!r.ok)
+    throw new Error(
+      r.status == 401 ? 'API 키를 확인해 주세요.' : '정보를 가져오지 못했어요 (' + r.status + ')',
+    );
   return r.json();
 }
-const omdb=q=>get(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&${q}`);
-const tmdb=(path,q='')=>get(`https://api.themoviedb.org/3/${path}?api_key=${encodeURIComponent(keys.tmdb)}&language=ko-KR${q}`);
+const omdb = (q) => get(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&${q}`);
+const tmdb = (path, q = '') =>
+  get(`https://api.themoviedb.org/3/${path}?api_key=${encodeURIComponent(keys.tmdb)}&language=ko-KR${q}`);
 
-function ratings(o){
-  const rt=(o.Ratings||[]).find(r=>r.Source==='Rotten Tomatoes');
-  return {imdb:parseFloat(o.imdbRating)||null, rt:rt?parseInt(rt.Value):null};
+function ratings(o) {
+  const rt = (o.Ratings || []).find((r) => r.Source === 'Rotten Tomatoes');
+  return { imdb: parseFloat(o.imdbRating) || null, rt: rt ? parseInt(rt.Value) : null };
 }
-let audErr='',searchRun=0,recRun=0;
-$('refresh').onclick=async()=>{
-  if(!keys.tmdb){$('msg').textContent='TMDB 키를 먼저 저장해 주세요.';return}
-  $('refresh').disabled=true;audErr='';$('msg').textContent='장면과 관객 점수를 채우는 중…';
-  let failed=0;
-  for(const x of items){
-    const m=String(x.id).match(/^(movie|tv)(\d+)(?:s(\d+))?$/);if(!m)continue;
-    try{
-      const d=await tmdb(`${m[1]}/${m[2]}`,'&append_to_response=external_ids');
-      if(!x.picked)x.bg=d.backdrop_path?'https://image.tmdb.org/t/p/w780'+d.backdrop_path:'';
-      x.aud=await audience(d.external_ids?.imdb_id,m[1]==='tv')??x.aud??null;
-    }catch{failed++}
+let audErr = '',
+  searchRun = 0,
+  recRun = 0;
+$('refresh').onclick = async () => {
+  if (!keys.tmdb) {
+    $('msg').textContent = 'TMDB 키를 먼저 저장해 주세요.';
+    return;
   }
-  save('watch-items',items);render();$('refresh').disabled=false;
-  $('msg').textContent=!keys.mdb?'MDBList 키가 저장돼 있지 않아 관객 점수는 비어 있어요.':audErr?'관객 점수 요청 오류: '+audErr:failed?failed+'개는 가져오지 못했어요.':'새로고침을 마쳤어요.';
+  $('refresh').disabled = true;
+  audErr = '';
+  $('msg').textContent = '장면과 관객 점수를 채우는 중…';
+  let failed = 0;
+  for (const x of items) {
+    const m = String(x.id).match(/^(movie|tv)(\d+)(?:s(\d+))?$/);
+    if (!m) continue;
+    try {
+      const d = await tmdb(`${m[1]}/${m[2]}`, '&append_to_response=external_ids');
+      if (!x.picked) x.bg = d.backdrop_path ? 'https://image.tmdb.org/t/p/w780' + d.backdrop_path : '';
+      x.aud = (await audience(d.external_ids?.imdb_id, m[1] === 'tv')) ?? x.aud ?? null;
+    } catch {
+      failed++;
+    }
+  }
+  save('watch-items', items);
+  render();
+  $('refresh').disabled = false;
+  $('msg').textContent = !keys.mdb
+    ? 'MDBList 키가 저장돼 있지 않아 관객 점수는 비어 있어요.'
+    : audErr
+      ? '관객 점수 요청 오류: ' + audErr
+      : failed
+        ? failed + '개는 가져오지 못했어요.'
+        : '새로고침을 마쳤어요.';
 };
-async function audience(id,series){
-  if(!keys.mdb||!id) return null;
-  try{
-    const d=await get(`https://api.mdblist.com/imdb/${series?'show':'movie'}/${id}?apikey=${encodeURIComponent(keys.mdb)}`);
-    const r=(d.ratings||[]).find(x=>x.source==='popcorn'||x.source==='tomatoesaudience');
-    return r?.value??null;
-  }catch(e){audErr=e.message;return null}
+async function audience(id, series) {
+  if (!keys.mdb || !id) return null;
+  try {
+    const d = await get(
+      `https://api.mdblist.com/imdb/${series ? 'show' : 'movie'}/${id}?apikey=${encodeURIComponent(keys.mdb)}`,
+    );
+    const r = (d.ratings || []).find((x) => x.source === 'popcorn' || x.source === 'tomatoesaudience');
+    return r?.value ?? null;
+  } catch (e) {
+    audErr = e.message;
+    return null;
+  }
 }
-let tab=false;
-function showTab(w){tab=w;$('results').innerHTML='';[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.tab===w));render()}
-$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(!!b.dataset.tab)};
-function add(entry){
-  const old=items.find(x=>x.id===entry.id);
-  if(entry.wish&&old&&!old.wish){$('results').innerHTML='';$('msg').textContent='이미 본 작품에 있어요.';return}
-  if(!entry.wish)items=items.filter(x=>!(x.wish&&x.id!==entry.id&&entry.id.startsWith(x.id+'s')));
-  if(old?.picked)delete entry.bg;
-  $('find').value=$('fType').value=$('fGenre').value='';
-  if(old?.wish&&!entry.wish){delete old.wish;items.splice(items.indexOf(old),1);items.unshift(Object.assign(old,entry))}
-  else if(old) Object.assign(old,entry); else items.unshift(entry);
-  save('watch-items',items);
-  $('results').innerHTML=''; $('title').value=''; $('msg').textContent=`"${entry.title}" 저장 완료`;
+let tab = false;
+function showTab(w) {
+  tab = w;
+  $('results').innerHTML = '';
+  [...$('tabs').children].forEach((b) => b.setAttribute('aria-pressed', !!b.dataset.tab === w));
+  render();
+}
+$('tabs').onclick = (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (b) showTab(!!b.dataset.tab);
+};
+function add(entry) {
+  const old = items.find((x) => x.id === entry.id);
+  if (entry.wish && old && !old.wish) {
+    $('results').innerHTML = '';
+    $('msg').textContent = '이미 본 작품에 있어요.';
+    return;
+  }
+  if (!entry.wish)
+    items = items.filter((x) => !(x.wish && x.id !== entry.id && entry.id.startsWith(x.id + 's')));
+  if (old?.picked) delete entry.bg;
+  $('find').value = $('fType').value = $('fGenre').value = '';
+  if (old?.wish && !entry.wish) {
+    delete old.wish;
+    items.splice(items.indexOf(old), 1);
+    items.unshift(Object.assign(old, entry));
+  } else if (old) Object.assign(old, entry);
+  else items.unshift(entry);
+  save('watch-items', items);
+  $('results').innerHTML = '';
+  $('title').value = '';
+  $('msg').textContent = `"${entry.title}" 저장 완료`;
   showTab(!!entry.wish);
 }
 
-$('add').onsubmit=async e=>{
+$('add').onsubmit = async (e) => {
   e.preventDefault();
-  if(!keys.omdb){$('setup').open=true;$('msg').textContent='먼저 OMDb 키를 저장해 주세요.';return}
-  const q=$('title').value.trim(), wish=tab, my=+$('score').value;
-  $('msg').textContent='찾는 중…'; $('results').innerHTML='';const run=++searchRun;
-  try{
-    if(!keys.tmdb){
-      const o=await omdb('t='+encodeURIComponent(q));
-      if(o.Response==='False') throw new Error('못 찾았어요. TMDB 키가 없으면 영어 제목으로 입력해 주세요. ('+o.Error+')');
-      const g=o.Genre.split(', ');
-      add({...(wish&&{wish}),id:o.imdbID,title:o.Title,year:o.Year,my,type:g.includes('Animation')?'애니메이션':g.includes('Documentary')?'다큐':o.Type==='series'?'드라마':'영화',genres:g,poster:o.Poster!=='N/A'?o.Poster:'',...ratings(o),aud:await audience(o.imdbID,o.Type==='series')});
+  if (!keys.omdb) {
+    $('setup').open = true;
+    $('msg').textContent = '먼저 OMDb 키를 저장해 주세요.';
+    return;
+  }
+  const q = $('title').value.trim(),
+    wish = tab,
+    my = 3;
+  $('msg').textContent = '찾는 중…';
+  $('results').innerHTML = '';
+  const run = ++searchRun;
+  try {
+    if (!keys.tmdb) {
+      const o = await omdb('t=' + encodeURIComponent(q));
+      if (o.Response === 'False')
+        throw new Error('못 찾았어요. TMDB 키가 없으면 영어 제목으로 입력해 주세요. (' + o.Error + ')');
+      const g = o.Genre.split(', ');
+      add({
+        ...(wish && { wish }),
+        id: o.imdbID,
+        title: o.Title,
+        year: o.Year,
+        my,
+        type: g.includes('Animation')
+          ? '애니메이션'
+          : g.includes('Documentary')
+            ? '다큐'
+            : o.Type === 'series'
+              ? '드라마'
+              : '영화',
+        genres: g,
+        poster: o.Poster !== 'N/A' ? o.Poster : '',
+        ...ratings(o),
+        aud: await audience(o.imdbID, o.Type === 'series'),
+      });
       return;
     }
-    const found=(await tmdb('search/multi','&query='+encodeURIComponent(q))).results.filter(r=>r.media_type!=='person');
-    const have=r=>items.some(x=>ref(x)?.[0]===r.media_type+r.id);
-    const hidden=found.some(have),left=found.filter(r=>!have(r)).slice(0,20);
-    if(run!==searchRun)return;
-    $('msg').textContent=left.length?'':hidden?'이미 담은 작품이에요.':'검색 결과가 없어요.';
-    for(const r of left){
-      const line=document.createElement('div');line.className='hit';
-      const b=document.createElement('div');b.className='hitMain';
-      const name=r.title||r.name,orig=r.original_title||r.original_name;
-      b.innerHTML=`${r.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`:'<span class="nop"></span>'}<span><b>${esc(name)}</b><span class="meta">${esc([(r.release_date||r.first_air_date||'').slice(0,4),r.media_type==='tv'?'TV':'영화',orig!==name?orig:''].filter(Boolean).join(' · '))}</span></span>`;
+    const found = (await tmdb('search/multi', '&query=' + encodeURIComponent(q))).results.filter(
+      (r) => r.media_type !== 'person',
+    );
+    const have = (r) => items.some((x) => ref(x)?.[0] === r.media_type + r.id);
+    const hidden = found.some(have),
+      left = found.filter((r) => !have(r)).slice(0, 20);
+    if (run !== searchRun) return;
+    $('msg').textContent = left.length ? '' : hidden ? '이미 담은 작품이에요.' : '검색 결과가 없어요.';
+    for (const r of left) {
+      const line = document.createElement('div');
+      line.className = 'hit';
+      const b = document.createElement('div');
+      b.className = 'hitMain';
+      const name = r.title || r.name,
+        orig = r.original_title || r.original_name;
+      b.innerHTML = `${r.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">` : '<span class="nop"></span>'}<span><b>${esc(name)}</b><span class="meta">${esc([(r.release_date || r.first_air_date || '').slice(0, 4), r.media_type === 'tv' ? 'TV' : '영화', orig !== name ? orig : ''].filter(Boolean).join(' · '))}</span></span>`;
       line.append(b);
-      const act=(text,fn)=>{const z=document.createElement('button');z.type='button';z.textContent=text;z.className='hitBtn';z.onclick=fn;line.append(z)};
-      act('추가',()=>pick(r,my));
-      act('찜',()=>pick(r,0,0,true));
+      const act = (text, fn) => {
+        const z = document.createElement('button');
+        z.type = 'button';
+        z.textContent = text;
+        z.className = 'hitBtn';
+        z.onclick = fn;
+        line.append(z);
+      };
+      act('추가', () => pick(r, my));
+      act('찜', () => pick(r, 0, 0, true));
       $('results').append(line);
     }
-  }catch(err){$('msg').textContent=err.message}
+  } catch (err) {
+    $('msg').textContent = err.message;
+  }
 };
 
-async function pick(r,my,sn,wish){
-  $('msg').textContent='평점을 가져오는 중…';
-  try{
-    const d=await tmdb(`${r.media_type}/${r.id}`,'&append_to_response=external_ids');
-    const seasons=(d.seasons||[]).filter(v=>v.season_number>0);
-    if(r.media_type==='tv'&&seasons.length>1&&sn===undefined){
-      $('results').innerHTML='';$('results').scrollTop=0;$('msg').textContent='어느 시즌을 보셨어요?';
-      for(const v of [...seasons,{season_number:0}]){
-        const b=document.createElement('button');b.type='button';b.className='row';
-        b.textContent=v.season_number?`시즌 ${v.season_number}${v.episode_count?` (${v.episode_count}화)`:''}`:'전체';
-        b.onclick=()=>pick(r,my,v.season_number,wish);$('results').append(b);
+async function pick(r, my, sn, wish) {
+  $('msg').textContent = '평점을 가져오는 중…';
+  try {
+    const d = await tmdb(`${r.media_type}/${r.id}`, '&append_to_response=external_ids');
+    const seasons = (d.seasons || []).filter((v) => v.season_number > 0);
+    if (r.media_type === 'tv' && seasons.length > 1 && sn === undefined) {
+      $('results').innerHTML = '';
+      $('results').scrollTop = 0;
+      $('msg').textContent = '어느 시즌을 보셨어요?';
+      for (const v of [...seasons, { season_number: 0 }]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'row';
+        b.textContent = v.season_number
+          ? `시즌 ${v.season_number}${v.episode_count ? ` (${v.episode_count}화)` : ''}`
+          : '전체';
+        b.onclick = () => pick(r, my, v.season_number, wish);
+        $('results').append(b);
       }
       return;
     }
-    const se=sn?seasons.find(v=>v.season_number===sn):null;
-    const imdbID=d.external_ids?.imdb_id;
-    const o=imdbID?await omdb('i='+imdbID):{};
-    if(o.Error && /key|limit/i.test(o.Error)) throw new Error('OMDb: '+o.Error);
-    const ids=d.genres.map(g=>g.id);
-    const type=ids.includes(16)?'애니메이션':ids.includes(99)?'다큐':(ids.includes(10764)||ids.includes(10767))?'예능':r.media_type==='tv'?'드라마':'영화';
-    const aud=await audience(imdbID,r.media_type==='tv');
-    const entry={aud,bg:d.backdrop_path?'https://image.tmdb.org/t/p/w780'+d.backdrop_path:'',id:r.media_type+r.id,title:d.title||d.name,year:(d.release_date||d.first_air_date||'').slice(0,4),my,type,genres:d.genres.map(g=>g.name),poster:d.poster_path?'https://image.tmdb.org/t/p/w342'+d.poster_path:'',...ratings(o)};
-    if(wish)entry.wish=true;
-    if(se){entry.id+='s'+sn;entry.title+=' 시즌 '+sn;entry.year=(se.air_date||'').slice(0,4)||entry.year;if(se.poster_path)entry.poster='https://image.tmdb.org/t/p/w342'+se.poster_path}
+    const se = sn ? seasons.find((v) => v.season_number === sn) : null;
+    const imdbID = d.external_ids?.imdb_id;
+    const o = imdbID ? await omdb('i=' + imdbID) : {};
+    if (o.Error && /key|limit/i.test(o.Error)) throw new Error('OMDb: ' + o.Error);
+    const ids = d.genres.map((g) => g.id);
+    const type = ids.includes(16)
+      ? '애니메이션'
+      : ids.includes(99)
+        ? '다큐'
+        : ids.includes(10764) || ids.includes(10767)
+          ? '예능'
+          : r.media_type === 'tv'
+            ? '드라마'
+            : '영화';
+    const aud = await audience(imdbID, r.media_type === 'tv');
+    const entry = {
+      aud,
+      bg: d.backdrop_path ? 'https://image.tmdb.org/t/p/w780' + d.backdrop_path : '',
+      id: r.media_type + r.id,
+      title: d.title || d.name,
+      year: (d.release_date || d.first_air_date || '').slice(0, 4),
+      my,
+      type,
+      genres: d.genres.map((g) => g.name),
+      poster: d.poster_path ? 'https://image.tmdb.org/t/p/w342' + d.poster_path : '',
+      ...ratings(o),
+    };
+    if (wish) entry.wish = true;
+    if (se) {
+      entry.id += 's' + sn;
+      entry.title += ' 시즌 ' + sn;
+      entry.year = (se.air_date || '').slice(0, 4) || entry.year;
+      if (se.poster_path) entry.poster = 'https://image.tmdb.org/t/p/w342' + se.poster_path;
+    }
     add(entry);
-  }catch(err){$('msg').textContent=err.message}
+  } catch (err) {
+    $('msg').textContent = err.message;
+  }
 }
 
-function fill(el,label,values){
-  const cur=el.value;
-  el.innerHTML=`<option value="">${label}</option>`+[...new Set(values)].sort().map(v=>`<option>${esc(v)}</option>`).join('');
-  el.value=cur; if(el.selectedIndex<0) el.value='';
+function fill(el, label, values) {
+  const cur = el.value;
+  el.innerHTML =
+    `<option value="">${label}</option>` +
+    [...new Set(values)]
+      .sort()
+      .map((v) => `<option>${esc(v)}</option>`)
+      .join('');
+  el.value = cur;
+  if (el.selectedIndex < 0) el.value = '';
 }
-const KO={'Action & Adventure':'액션·모험','Sci-Fi & Fantasy':'SF·판타지','War & Politics':'전쟁·정치',Kids:'키즈',Reality:'리얼리티',Talk:'토크',Soap:'연속극',News:'뉴스'};
-const norm=v=>String(v).toLowerCase().replace(/\s/g,'');
-function render(){
-  items.forEach(x=>{if(x.type==='애니')x.type='애니메이션'});
-  items.forEach(x=>x.genres=x.genres.map(g=>KO[g]||g));
-  fill($('fType'),'모든 구분',items.map(x=>x.type));
-  fill($('fGenre'),'모든 장르',items.flatMap(x=>x.genres));
-  const t=$('fType').value,g=$('fGenre').value,s=$('sort').value;
-  const view=items.filter(x=>!!x.wish===tab&&(!t||x.type===t)&&norm(x.title).includes(norm($('find').value))&&(!g||x.genres.includes(g)));
-  if(s!=='new') view.sort((a,b)=>(b[s]??-1)-(a[s]??-1));
-  $('list').innerHTML=view.map(x=>`<article data-id-open="${esc(x.id)}" class="item" ${x.bg?`style="--img:url('${esc(encodeURI(x.bg).replace(/'/g,'%27'))}')"`:''}>
-  ${x.poster?`<img src="${esc(x.poster)}" alt="" loading="lazy">`:'<span class="noimg">포스터 없음</span>'}
-  <div class="info" tabindex="0" data-open="${esc(x.id)}"><strong>${esc(x.title)}</strong> <span class="meta">${esc(x.year)}</span>
-  <div class="meta">${esc(x.type)} | ${esc(x.genres.join(', '))}</div>
-  ${x.wish?`<select class="wishsel" data-id="${esc(x.id)}" aria-label="별점 주기"><option value="">별점 주기</option>${scoreOptions()}</select>`:`<span class="rate">★★★★★<i style="width:${Number(x.my)*20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>`}
-  <div class="scores"><span>IMDb<b>${Number(x.imdb)||'-'}</b></span><span>신선도<b>${x.rt==null?'-':Number(x.rt)+'%'}</b></span><span>관객<b>${x.aud==null?'-':Number(x.aud)+'%'}</b></span></div>
-  <button data-del="${esc(x.id)}">삭제</button></div></article>`).join('')||(items.some(x=>!!x.wish===tab)?'<p class="meta">맞는 작품이 없어요.</p>':tab?'<p class="meta">찜한 작품이 없어요. 제목을 입력하고 "찾기"를 눌러 보세요.</p>':'<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
-}
-$('list').onchange=e=>{const x=items.find(i=>i.id===e.target.dataset.id);if(x&&e.target.value){x.my=+e.target.value;if(x.wish){delete x.wish;items.splice(items.indexOf(x),1);items.unshift(x)}save('watch-items',items);render()}};
-let undoTimer;
-$('list').onclick=e=>{
-  const b=e.target.closest('[data-del]');if(!b)return;
-  const i=items.findIndex(x=>x.id===b.dataset.del),[gone]=items.splice(i,1);
-  save('watch-items',items);render();
-  $('toastText').textContent=`"${gone.title}" 삭제됨`;$('toast').hidden=false;
-  $('undo').onclick=()=>{if(!items.some(x=>x.id===gone.id))items.splice(i,0,gone);save('watch-items',items);render();$('toast').hidden=true};
-  clearTimeout(undoTimer);undoTimer=setTimeout(()=>$('toast').hidden=true,7000);
+const KO = {
+  'Action & Adventure': '액션·모험',
+  'Sci-Fi & Fantasy': 'SF·판타지',
+  'War & Politics': '전쟁·정치',
+  Kids: '키즈',
+  Reality: '리얼리티',
+  Talk: '토크',
+  Soap: '연속극',
+  News: '뉴스',
 };
-let rows=load('watch-rows',false);
-function showView(){$('list').className=rows?'rows':'';const label=rows?'바둑판으로 보기':'목록으로 보기';$('view').innerHTML=rows?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';$('view').title=label;$('view').setAttribute('aria-label',label)}
-$('view').onclick=()=>{rows=!rows;save('watch-rows',rows);showView()};
-showView();
-$('find').oninput=render;
-['fType','fGenre','sort'].forEach(id=>$(id).onchange=render);
-async function openDetail(id){
-  if(viewer)return;
-  const x=items.find(i=>i.id===id),box=$('detail');if(!x)return;
-  const show=body=>{box.innerHTML=`${x.bg?`<img src="${esc(x.bg)}" alt="">`:''}<div class="body"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div>${body}<form method="dialog"><button>닫기</button></form></div>`};
-  box.dataset.id=id;show('<p>불러오는 중…</p>');box.showModal();
-  let html;
-  try{
-    const m=String(id).match(/^(movie|tv)(\d+)(?:s(\d+))?$/);
-    let plot,rows,shots=[];
-    if(m){
-      const d=await tmdb(`${m[1]}/${m[2]}`,'&append_to_response=credits,images&include_image_language=ko,en,ja,null');
-      shots=(d.images?.backdrops||[]).slice(0,12).map(i=>i.file_path);
-      const crew=d.created_by?.length?d.created_by:(d.credits?.crew||[]).filter(c=>c.job==='Director');
-      plot=d.overview;
-      const se=m[3]?await tmdb(`tv/${m[2]}/season/${m[3]}`):null;
-      if(se){plot=se.overview||plot;d.number_of_seasons=1;d.number_of_episodes=se.episodes?.length}
-      rows=[[m[1]==='tv'?'제작':'감독',crew.map(c=>c.name).join(', ')],['출연',(d.credits?.cast||[]).slice(0,6).map(c=>c.name).join(', ')],[m[1]==='tv'?'회차':'상영 시간',m[1]==='tv'?(d.number_of_episodes?(d.number_of_seasons>1?'시즌 '+d.number_of_seasons+'개, 총 ':'총 ')+d.number_of_episodes+'화':''):d.runtime?d.runtime+'분':'']];
-    }else{
-      const o=await omdb('plot=full&i='+encodeURIComponent(id));
-      plot=o.Plot;rows=[['감독',o.Director],['출연',o.Actors],['상영 시간',o.Runtime]];
-    }
-    html=`<p>${esc(plot||'등록된 줄거리가 없어요.')}</p>`+rows.filter(r=>r[1]&&r[1]!=='N/A').map(r=>`<div><span class="meta">${r[0]}</span> ${esc(r[1])}</div>`).join('');
-    if(shots.length>1) html+='<p class="meta">배경 사진 바꾸기</p><div class="picks">'+shots.map((p,i)=>`<button type="button" data-bg="${esc(p)}" aria-label="장면 ${i+1}"><img src="https://image.tmdb.org/t/p/w300${esc(p)}" alt="" loading="lazy"></button>`).join('')+'</div>';
-  }catch(e){html=`<p>정보를 가져오지 못했어요. ${esc(e.message)}</p>`}
-  if(box.open&&box.dataset.id===id)show(html);
+const norm = (v) => String(v).toLowerCase().replace(/\s/g, '');
+function render() {
+  items.forEach((x) => {
+    if (x.type === '애니') x.type = '애니메이션';
+  });
+  items.forEach((x) => (x.genres = x.genres.map((g) => KO[g] || g)));
+  fill(
+    $('fType'),
+    '모든 구분',
+    items.map((x) => x.type),
+  );
+  fill(
+    $('fGenre'),
+    '모든 장르',
+    items.flatMap((x) => x.genres),
+  );
+  const t = $('fType').value,
+    g = $('fGenre').value,
+    s = $('sort').value;
+  const view = items.filter(
+    (x) =>
+      !!x.wish === tab &&
+      (!t || x.type === t) &&
+      norm(x.title).includes(norm($('find').value)) &&
+      (!g || x.genres.includes(g)),
+  );
+  if (s !== 'new') view.sort((a, b) => (b[s] ?? -1) - (a[s] ?? -1));
+  $('list').innerHTML =
+    view
+      .map(
+        (
+          x,
+        ) => `<article data-id-open="${esc(x.id)}" class="item" ${x.bg ? `style="--img:url('${esc(encodeURI(x.bg).replace(/'/g, '%27'))}')"` : ''}>
+  ${x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy">` : '<span class="noimg">포스터 없음</span>'}
+  <div class="info" tabindex="0" data-open="${esc(x.id)}"><strong>${esc(x.title)}</strong> <span class="meta">${esc(x.year)}</span>
+  <div class="meta">${esc(x.type)}${x.genres.some((g) => g !== x.type) ? ' | ' : ''}${esc(x.genres.filter((g) => g !== x.type).join(', '))}</div>
+  ${x.wish ? `<select class="wishsel" data-id="${esc(x.id)}" aria-label="별점 주기"><option value="">별점 주기</option>${scoreOptions()}</select>` : `<span class="rate">★★★★★<i style="width:${Number(x.my) * 20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>`}
+  <div class="scores"><span>IMDb<b>${Number(x.imdb) || '-'}</b></span><span>신선도<b>${x.rt == null ? '-' : Number(x.rt) + '%'}</b></span><span>관객<b>${x.aud == null ? '-' : Number(x.aud) + '%'}</b></span></div>
+  <button data-del="${esc(x.id)}">삭제</button></div></article>`,
+      )
+      .join('') ||
+    (items.some((x) => !!x.wish === tab)
+      ? '<p class="meta">맞는 작품이 없어요.</p>'
+      : tab
+        ? '<p class="meta">찜한 작품이 없어요. 제목을 입력하고 "찾기"를 눌러 보세요.</p>'
+        : '<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
 }
-$('list').addEventListener('click',e=>{
-  if(e.target.closest('select,button'))return;
-  const a=e.target.closest('[data-id-open]');if(a)openDetail(a.dataset.idOpen);
+$('list').onchange = (e) => {
+  const x = items.find((i) => i.id === e.target.dataset.id);
+  if (x && e.target.value) {
+    x.my = +e.target.value;
+    if (x.wish) {
+      delete x.wish;
+      items.splice(items.indexOf(x), 1);
+      items.unshift(x);
+    }
+    save('watch-items', items);
+    render();
+  }
+};
+let undoTimer;
+$('list').onclick = (e) => {
+  const b = e.target.closest('[data-del]');
+  if (!b) return;
+  const i = items.findIndex((x) => x.id === b.dataset.del),
+    [gone] = items.splice(i, 1);
+  save('watch-items', items);
+  render();
+  $('toastText').textContent = `"${gone.title}" 삭제됨`;
+  $('toast').hidden = false;
+  $('undo').onclick = () => {
+    if (!items.some((x) => x.id === gone.id)) items.splice(i, 0, gone);
+    save('watch-items', items);
+    render();
+    $('toast').hidden = true;
+  };
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => ($('toast').hidden = true), 7000);
+};
+let rows = load('watch-rows', false);
+function showView() {
+  $('list').className = rows ? 'rows' : '';
+  const label = rows ? '바둑판으로 보기' : '목록으로 보기';
+  $('view').innerHTML = rows
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  $('view').title = label;
+  $('view').setAttribute('aria-label', label);
+}
+$('view').onclick = () => {
+  rows = !rows;
+  save('watch-rows', rows);
+  showView();
+};
+showView();
+$('find').oninput = render;
+['fType', 'fGenre', 'sort'].forEach((id) => ($(id).onchange = render));
+async function openDetail(id) {
+  if (viewer) return;
+  const x = items.find((i) => i.id === id),
+    box = $('detail');
+  if (!x) return;
+  const show = (body) => {
+    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div>${body}<form method="dialog"><button>닫기</button></form></div>`;
+  };
+  box.dataset.id = id;
+  show('<p>불러오는 중…</p>');
+  box.showModal();
+  let html;
+  try {
+    const m = String(id).match(/^(movie|tv)(\d+)(?:s(\d+))?$/);
+    let plot,
+      rows,
+      shots = [];
+    if (m) {
+      const d = await tmdb(
+        `${m[1]}/${m[2]}`,
+        '&append_to_response=credits,images&include_image_language=ko,en,ja,null',
+      );
+      shots = (d.images?.backdrops || []).slice(0, 12).map((i) => i.file_path);
+      const crew = d.created_by?.length
+        ? d.created_by
+        : (d.credits?.crew || []).filter((c) => c.job === 'Director');
+      plot = d.overview;
+      const se = m[3] ? await tmdb(`tv/${m[2]}/season/${m[3]}`) : null;
+      if (se) {
+        plot = se.overview || plot;
+        d.number_of_seasons = 1;
+        d.number_of_episodes = se.episodes?.length;
+      }
+      rows = [
+        [m[1] === 'tv' ? '제작' : '감독', crew.map((c) => c.name).join(', ')],
+        [
+          '출연',
+          (d.credits?.cast || [])
+            .slice(0, 6)
+            .map((c) => c.name)
+            .join(', '),
+        ],
+        [
+          m[1] === 'tv' ? '회차' : '상영 시간',
+          m[1] === 'tv'
+            ? d.number_of_episodes
+              ? (d.number_of_seasons > 1 ? '시즌 ' + d.number_of_seasons + '개, 총 ' : '총 ') +
+                d.number_of_episodes +
+                '화'
+              : ''
+            : d.runtime
+              ? d.runtime + '분'
+              : '',
+        ],
+      ];
+    } else {
+      const o = await omdb('plot=full&i=' + encodeURIComponent(id));
+      plot = o.Plot;
+      rows = [
+        ['감독', o.Director],
+        ['출연', o.Actors],
+        ['상영 시간', o.Runtime],
+      ];
+    }
+    html =
+      `<p>${esc(plot || '등록된 줄거리가 없어요.')}</p>` +
+      rows
+        .filter((r) => r[1] && r[1] !== 'N/A')
+        .map((r) => `<div><span class="meta">${r[0]}</span> ${esc(r[1])}</div>`)
+        .join('');
+    if (shots.length > 1)
+      html +=
+        '<p class="meta">배경 사진 바꾸기</p><div class="picks">' +
+        shots
+          .map(
+            (p, i) =>
+              `<button type="button" data-bg="${esc(p)}" aria-label="장면 ${i + 1}"><img src="https://image.tmdb.org/t/p/w300${esc(p)}" alt="" loading="lazy"></button>`,
+          )
+          .join('') +
+        '</div>';
+  } catch (e) {
+    html = `<p>정보를 가져오지 못했어요. ${esc(e.message)}</p>`;
+  }
+  if (box.open && box.dataset.id === id) show(html);
+}
+$('list').addEventListener('click', (e) => {
+  if (e.target.closest('select,button')) return;
+  const a = e.target.closest('[data-id-open]');
+  if (a) openDetail(a.dataset.idOpen);
 });
-$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.open)openDetail(e.target.dataset.open)});
-$('detail').onclick=e=>{
-  const pick=e.target.closest('[data-bg]');
-  if(pick){
-    const x=items.find(i=>i.id===$('detail').dataset.id);
-    x.bg='https://image.tmdb.org/t/p/w780'+pick.dataset.bg;x.picked=true;
-    save('watch-items',items);render();
-    const top=$('detail').querySelector(':scope > img');if(top)top.src=x.bg;
-    $('detail').scrollTop=0;return;
-  }if(e.target===$('detail'))$('detail').close()};
-const cache=new Map();
-function detail(k,n){
-  const key=k+n;
-  if(!cache.has(key)){const p=tmdb(`${k}/${n}`,'&append_to_response=keywords,credits,recommendations');p.catch(()=>cache.delete(key));cache.set(key,p)}
+$('list').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.dataset.open) openDetail(e.target.dataset.open);
+});
+$('detail').onclick = (e) => {
+  const pick = e.target.closest('[data-bg]');
+  if (pick) {
+    const x = items.find((i) => i.id === $('detail').dataset.id);
+    x.bg = 'https://image.tmdb.org/t/p/w780' + pick.dataset.bg;
+    x.picked = true;
+    save('watch-items', items);
+    render();
+    const top = $('detail').querySelector(':scope > img');
+    if (top) top.src = x.bg;
+    $('detail').scrollTop = 0;
+    return;
+  }
+  if (e.target === $('detail')) $('detail').close();
+};
+const cache = new Map();
+function detail(k, n) {
+  const key = k + n;
+  if (!cache.has(key)) {
+    const p = tmdb(`${k}/${n}`, '&append_to_response=keywords,credits,recommendations');
+    p.catch(() => cache.delete(key));
+    cache.set(key, p);
+  }
   return cache.get(key);
 }
-const ref=x=>String(x.id).match(/^(movie|tv)(\d+)/);
-function features(d){
-  const dirs=d.created_by?.length?d.created_by:(d.credits?.crew||[]).filter(c=>c.job==='Director');
-  return [...dirs.map(p=>['d'+p.id,3,p.name]),
-    ...(d.credits?.cast||[]).slice(0,5).map(p=>['a'+p.id,1,p.name]),
-    ...(d.keywords?.keywords||d.keywords?.results||[]).map(v=>['k'+v.id,1.5,v.name]),
-    ...(d.genres||[]).map(v=>['g'+v.id,1,v.name])];
+const ref = (x) => String(x.id).match(/^(movie|tv)(\d+)/);
+function features(d) {
+  const dirs = d.created_by?.length
+    ? d.created_by
+    : (d.credits?.crew || []).filter((c) => c.job === 'Director');
+  return [
+    ...dirs.map((p) => ['d' + p.id, 3, p.name]),
+    ...(d.credits?.cast || []).slice(0, 5).map((p) => ['a' + p.id, 1, p.name]),
+    ...(d.keywords?.keywords || d.keywords?.results || []).map((v) => ['k' + v.id, 1.5, v.name]),
+    ...(d.genres || []).map((v) => ['g' + v.id, 1, v.name]),
+  ];
 }
-const ICON_AGAIN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v5h-5"/></svg>',ICON_X='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const recView=(title,body,again)=>`<div class="body"><div class="head"><h2>${title}</h2>${again?`<button type="button" data-again title="다른 추천 보기" aria-label="다른 추천 보기">${ICON_AGAIN}</button>`:''}<form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div>${body}</div>`;
-function recCard({d,k,reason}){const name=d.title||d.name;return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path?`<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">`:''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date||d.first_air_date||'').slice(0,4))}</span><span class="meta">${esc(reason)}</span><span class="plot">${esc(d.overview||'')}</span></span></button><div class="side"><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}">관심 없음</button></div></div>`}
-const shown=new Set();
-$('rec').onclick=async()=>{
-  const box=$('recs');
-  const run=++recRun,show=(b,again)=>{if(run===recRun)box.innerHTML=recView('내 취향 추천',b,again)};
-  const mine=items.filter(x=>ref(x)&&!x.wish).slice(0,40);
-  show('<p>취향을 분석하는 중이에요. 조금 걸려요…</p>');if(!box.open)box.showModal();
-  if(!keys.tmdb||!mine.some(x=>x.my>=3.5)){show('<p>TMDB 키를 저장하고, 별 3.5개 이상 준 작품을 먼저 넣어 주세요.</p>');return}
-  const seen=new Set(items.filter(ref).map(x=>ref(x)[0])),taste=new Map(),count=new Map(),cand=new Map();
-  const push=(k,r,w,why)=>{
-    const key=k+r.id;if(seen.has(key)||load('watch-no',[]).includes(key))return;
-    const c=cand.get(key)||{k,r,link:0,why};c.link+=w;cand.set(key,c);
+const ICON_AGAIN =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v5h-5"/></svg>',
+  ICON_X =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const recView = (title, body, again) =>
+  `<div class="body"><div class="head"><h2>${title}</h2>${again ? `<button type="button" data-again title="다른 추천 보기" aria-label="다른 추천 보기">${ICON_AGAIN}</button>` : ''}<form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div>${body}</div>`;
+function recCard({ d, k, reason }) {
+  const name = d.title || d.name;
+  return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">` : ''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date || d.first_air_date || '').slice(0, 4))}</span><span class="meta">${esc(reason)}</span><span class="plot">${esc(d.overview || '')}</span></span></button><div class="side"><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}">관심 없음</button></div></div>`;
+}
+const shown = new Set();
+$('rec').onclick = async () => {
+  const box = $('recs');
+  const run = ++recRun,
+    show = (b, again) => {
+      if (run === recRun) box.innerHTML = recView('내 취향 추천', b, again);
+    };
+  const mine = items.filter((x) => ref(x) && !x.wish).slice(0, 40);
+  show('<p>취향을 분석하는 중이에요. 조금 걸려요…</p>');
+  if (!box.open) box.showModal();
+  if (!keys.tmdb || !mine.some((x) => x.my >= 3.5)) {
+    show('<p>TMDB 키를 저장하고, 별 3.5개 이상 준 작품을 먼저 넣어 주세요.</p>');
+    return;
+  }
+  const seen = new Set(items.filter(ref).map((x) => ref(x)[0])),
+    taste = new Map(),
+    count = new Map(),
+    cand = new Map();
+  const push = (k, r, w, why) => {
+    const key = k + r.id;
+    if (seen.has(key) || load('watch-no', []).includes(key)) return;
+    const c = cand.get(key) || { k, r, link: 0, why };
+    c.link += w;
+    cand.set(key, c);
   };
-  await Promise.all(mine.map(async x=>{
-    const [,k,n]=ref(x),w=x.my-3||.2;
-    try{
-      const d=await detail(k,n);
-      for(const [f,m] of features(d)){taste.set(f,(taste.get(f)||0)+w*m);count.set(f,(count.get(f)||0)+1)}
-      if(w>0)(d.recommendations?.results||[]).forEach((r,i)=>push(k,r,w*(20-i)/20,x.title));
-    }catch{}
-  }));
-  const fit=f=>(taste.get(f)||0)/Math.sqrt(count.get(f)||1);
-  const directors=[...taste.keys()].filter(f=>f[0]==='d'&&fit(f)>0).sort((a,b)=>fit(b)-fit(a)).slice(0,3);
-  await Promise.all(directors.map(async f=>{
-    try{
-      const p=await tmdb(`person/${f.slice(1)}/movie_credits`);
-      p.crew.filter(r=>r.job==='Director'&&r.vote_count>200).forEach(r=>push('movie',r,1,''));
-    }catch{}
-  }));
-  let all=[...cand.values()].filter(c=>!shown.has(c.k+c.r.id));
-  if(!all.length){shown.clear();all=[...cand.values()]}
-  const pool=all.sort((a,b)=>b.link-a.link).slice(0,40);
-  await Promise.all(pool.map(async c=>{
-    try{
-      const d=await detail(c.k,c.r.id),list=features(d);
-      const match=list.reduce((t,[f,m])=>t+fit(f)*m,0)/Math.sqrt(list.length||1);
-      const quality=(d.vote_count*d.vote_average+300*6.5)/(d.vote_count+300);
-      c.score=match+c.link+(quality-6.5)*2;
-      c.d=d;
-      const hit=t=>list.filter(([f])=>f[0]===t&&fit(f)>0).sort((a,b)=>fit(b[0])-fit(a[0]))[0]?.[2];
-      const who=hit('d'),actor=hit('a');
-      c.reason=[who&&`${who} 감독`,actor&&`${actor} 출연`,c.why&&`"${c.why}"과 비슷`].filter(Boolean).slice(0,2).join(', ')||'좋아한 장르와 소재';
-    }catch{}
-  }));
-  const names=new Set(items.map(x=>x.title));
-  const rest=pool.filter(c=>c.d&&c.d.vote_count>=500&&c.d.vote_average>=7&&!names.has(c.d.title||c.d.name)),top=[],used={};
-  const genresOf=c=>(c.d.genres||[]).map(g=>g.id);
-  while(top.length<8&&rest.length){
-    const value=c=>c.score-2.5*genresOf(c).reduce((t,g)=>t+(used[g]||0),0)/(genresOf(c).length||1);
-    rest.sort((a,b)=>value(b)-value(a));
-    const c=rest.shift();
-    if(genresOf(c).some(g=>used[g]>=3))continue;
-    top.push(c);genresOf(c).forEach(g=>used[g]=(used[g]||0)+1);
+  await Promise.all(
+    mine.map(async (x) => {
+      const [, k, n] = ref(x),
+        w = x.my - 3 || 0.2;
+      try {
+        const d = await detail(k, n);
+        for (const [f, m] of features(d)) {
+          taste.set(f, (taste.get(f) || 0) + w * m);
+          count.set(f, (count.get(f) || 0) + 1);
+        }
+        if (w > 0)
+          (d.recommendations?.results || []).forEach((r, i) => push(k, r, (w * (20 - i)) / 20, x.title));
+      } catch {}
+    }),
+  );
+  const fit = (f) => (taste.get(f) || 0) / Math.sqrt(count.get(f) || 1);
+  const directors = [...taste.keys()]
+    .filter((f) => f[0] === 'd' && fit(f) > 0)
+    .sort((a, b) => fit(b) - fit(a))
+    .slice(0, 3);
+  await Promise.all(
+    directors.map(async (f) => {
+      try {
+        const p = await tmdb(`person/${f.slice(1)}/movie_credits`);
+        p.crew
+          .filter((r) => r.job === 'Director' && r.vote_count > 200)
+          .forEach((r) => push('movie', r, 1, ''));
+      } catch {}
+    }),
+  );
+  let all = [...cand.values()].filter((c) => !shown.has(c.k + c.r.id));
+  if (!all.length) {
+    shown.clear();
+    all = [...cand.values()];
+  }
+  const pool = all.sort((a, b) => b.link - a.link).slice(0, 40);
+  await Promise.all(
+    pool.map(async (c) => {
+      try {
+        const d = await detail(c.k, c.r.id),
+          list = features(d);
+        const match = list.reduce((t, [f, m]) => t + fit(f) * m, 0) / Math.sqrt(list.length || 1);
+        const quality = (d.vote_count * d.vote_average + 300 * 6.5) / (d.vote_count + 300);
+        c.score = match + c.link + (quality - 6.5) * 2;
+        c.d = d;
+        const hit = (t) =>
+          list.filter(([f]) => f[0] === t && fit(f) > 0).sort((a, b) => fit(b[0]) - fit(a[0]))[0]?.[2];
+        const who = hit('d'),
+          actor = hit('a');
+        c.reason =
+          [who && `${who} 감독`, actor && `${actor} 출연`, c.why && `"${c.why}"과 비슷`]
+            .filter(Boolean)
+            .slice(0, 2)
+            .join(', ') || '좋아한 장르와 소재';
+      } catch {}
+    }),
+  );
+  const names = new Set(items.map((x) => x.title));
+  const rest = pool.filter(
+      (c) => c.d && c.d.vote_count >= 500 && c.d.vote_average >= 7 && !names.has(c.d.title || c.d.name),
+    ),
+    top = [],
+    used = {};
+  const genresOf = (c) => (c.d.genres || []).map((g) => g.id);
+  while (top.length < 8 && rest.length) {
+    const value = (c) =>
+      c.score - (2.5 * genresOf(c).reduce((t, g) => t + (used[g] || 0), 0)) / (genresOf(c).length || 1);
+    rest.sort((a, b) => value(b) - value(a));
+    const c = rest.shift();
+    if (genresOf(c).some((g) => used[g] >= 3)) continue;
+    top.push(c);
+    genresOf(c).forEach((g) => (used[g] = (used[g] || 0) + 1));
   }
 
-  if(!top.length&&shown.size){shown.clear();return $('rec').onclick()}
-  pool.forEach(c=>{if(top.includes(c)||!c.d||c.d.vote_count<500||c.d.vote_average<7)shown.add(c.k+c.r.id)});
-  show(top.map(recCard).join('')||'<p>새로 추천할 작품을 찾지 못했어요.</p>',true);
-};
-const basicRec=$('rec').onclick,aiShown=new Set();
-async function aiRec(){
-  const box=$('recs');
-  const run=++recRun,show=(b,again)=>{if(run===recRun)box.innerHTML=recView('AI 추천',b,again)};
-  show('<p>AI가 취향을 읽는 중이에요…</p>');if(!box.open)box.showModal();
-  if(!items.some(x=>!x.wish)){show('<p>작품을 먼저 넣어 주세요.</p>');return}
-  try{
-    const mine=items.filter(x=>!x.wish).slice(0,100).map(x=>`${x.title} (${x.year}) ${x.my}`).join('\n');
-    const skip=[...aiShown].join(', ');
-    const ask=()=>fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':keys.gemini},body:JSON.stringify({
-      contents:[{parts:[{text:`다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 14개를 추천해라. 장르와 나라를 다양하게 하라.${skip?' 다음은 제외: '+skip:''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 한 문장"}]`}]}],
-      generationConfig:{responseMimeType:'application/json'}})});
-    let res=await ask();
-    for(const wait of [2000,5000]){if(res.status<500)break;await new Promise(r=>setTimeout(r,wait));res=await ask()}
-    if(res.status>=500){if(run!==recRun||!box.open)return;const code=res.status;await basicRec();box.querySelector('.head')?.insertAdjacentHTML('afterend',`<p class="meta">AI 서버가 잠시 바빠서(${code}) 기본 추천을 보여드려요.</p>`);return}
-    if(!res.ok)throw new Error(res.status===429?'무료 사용 한도를 넘었어요. 잠시 후나 내일 다시 눌러 주세요.':'Gemini 요청 오류 ('+res.status+'). 키를 확인해 주세요.');
-    const data=await res.json();
-    const list=JSON.parse(data.candidates[0].content.parts.map(p=>p.text||'').join(''));
-    const no=load('watch-no',[]);
-    const found=await Promise.all(list.map(async c=>{
-      const k=c.kind==='tv'?'tv':'movie';
-      const all=(await tmdb('search/'+k,'&query='+encodeURIComponent(c.title))).results;
-      const d=all.find(r=>String(r.release_date||r.first_air_date||'').slice(0,4)==c.year)||all[0];
-      aiShown.add(c.title);
-      return d&&{d,k,reason:c.reason};
-    }));
-    const top=found.filter(c=>c&&!no.includes(c.k+c.d.id)&&!items.some(x=>ref(x)?.[0]===c.k+c.d.id||x.title===(c.d.title||c.d.name))).slice(0,10);
-    show(top.map(recCard).join('')||'<p>새 작품이 없어요. 다시 눌러 주세요.</p>',true);
-  }catch(e){show(`<p>${esc(e.message)}</p>`)}
-}
-$('rec').onclick=()=>keys.gemini&&keys.tmdb?aiRec():basicRec();
-$('stat').onclick=()=>{
-  const seen=items.filter(x=>!x.wish);
-  const avg=a=>a.reduce((t,v)=>t+v,0)/a.length;
-  const bars=(title,list)=>{const max=Math.max(...list.map(v=>v[1]),1);return `<p class="meta">${title}</p>`+list.map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${n/max*55}%"></i><b>${n}</b></div>`).join('')};
-  const tally=a=>Object.entries(a.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]);
-  let h='<p>아직 기록이 없어요.</p>';
-  if(seen.length){
-    const both=seen.filter(x=>x.aud!=null),gap=both.length?Math.round(avg(both.map(x=>x.my*20-x.aud))):null;
-    const num=(v,l)=>`<div><b>${v}</b><span class="meta">${l}</span></div>`;
-    h=`<div class="nums">${num(seen.length+'편','본 작품')}${num('★ '+avg(seen.map(x=>x.my)).toFixed(1),'평균 별점')}${num(gap===null?'-':(gap>0?'+':'')+gap,'관객 점수와 차이')}</div>`
-      +bars('많이 본 장르',tally(seen.flatMap(x=>x.genres)).slice(0,5))
-      +bars('별점 분포',tally(seen.map(x=>'★ '+x.my)).sort((a,b)=>b[0].slice(2)-a[0].slice(2)));
+  if (!top.length && shown.size) {
+    shown.clear();
+    return $('rec').onclick();
   }
-  recRun++;$('recs').innerHTML=recView('통계',h);
+  pool.forEach((c) => {
+    if (top.includes(c) || !c.d || c.d.vote_count < 500 || c.d.vote_average < 7) shown.add(c.k + c.r.id);
+  });
+  show(top.map(recCard).join('') || '<p>새로 추천할 작품을 찾지 못했어요.</p>', true);
+};
+const basicRec = $('rec').onclick,
+  aiShown = new Set();
+async function aiRec() {
+  const box = $('recs');
+  const run = ++recRun,
+    show = (b, again) => {
+      if (run === recRun) box.innerHTML = recView('AI 추천', b, again);
+    };
+  show('<p>AI가 취향을 읽는 중이에요…</p>');
+  if (!box.open) box.showModal();
+  if (!items.some((x) => !x.wish)) {
+    show('<p>작품을 먼저 넣어 주세요.</p>');
+    return;
+  }
+  try {
+    const mine = items
+      .filter((x) => !x.wish)
+      .slice(0, 100)
+      .map((x) => `${x.title} (${x.year}) ${x.my}`)
+      .join('\n');
+    const skip = [...aiShown].join(', ');
+    const ask = () =>
+      fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys.gemini },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 14개를 추천해라. 장르와 나라를 다양하게 하라.${skip ? ' 다음은 제외: ' + skip : ''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 한 문장"}]`,
+                },
+              ],
+            },
+          ],
+          generationConfig: { responseMimeType: 'application/json' },
+        }),
+      });
+    let res = await ask();
+    for (const wait of [2000, 5000]) {
+      if (res.status < 500) break;
+      await new Promise((r) => setTimeout(r, wait));
+      res = await ask();
+    }
+    if (res.status >= 500) {
+      if (run !== recRun || !box.open) return;
+      const code = res.status;
+      await basicRec();
+      box
+        .querySelector('.head')
+        ?.insertAdjacentHTML(
+          'afterend',
+          `<p class="meta">AI 서버가 잠시 바빠서(${code}) 기본 추천을 보여드려요.</p>`,
+        );
+      return;
+    }
+    if (!res.ok)
+      throw new Error(
+        res.status === 429
+          ? '무료 사용 한도를 넘었어요. 잠시 후나 내일 다시 눌러 주세요.'
+          : 'Gemini 요청 오류 (' + res.status + '). 키를 확인해 주세요.',
+      );
+    const data = await res.json();
+    const list = JSON.parse(data.candidates[0].content.parts.map((p) => p.text || '').join(''));
+    const no = load('watch-no', []);
+    const found = await Promise.all(
+      list.map(async (c) => {
+        const k = c.kind === 'tv' ? 'tv' : 'movie';
+        const all = (await tmdb('search/' + k, '&query=' + encodeURIComponent(c.title))).results;
+        const d =
+          all.find((r) => String(r.release_date || r.first_air_date || '').slice(0, 4) == c.year) || all[0];
+        aiShown.add(c.title);
+        return d && { d, k, reason: c.reason };
+      }),
+    );
+    const top = found
+      .filter(
+        (c) =>
+          c &&
+          !no.includes(c.k + c.d.id) &&
+          !items.some((x) => ref(x)?.[0] === c.k + c.d.id || x.title === (c.d.title || c.d.name)),
+      )
+      .slice(0, 10);
+    show(top.map(recCard).join('') || '<p>새 작품이 없어요. 다시 눌러 주세요.</p>', true);
+  } catch (e) {
+    show(`<p>${esc(e.message)}</p>`);
+  }
+}
+$('rec').onclick = () => (keys.gemini && keys.tmdb ? aiRec() : basicRec());
+$('stat').onclick = () => {
+  const seen = items.filter((x) => !x.wish);
+  const avg = (a) => a.reduce((t, v) => t + v, 0) / a.length;
+  const bars = (title, list) => {
+    const max = Math.max(...list.map((v) => v[1]), 1);
+    return (
+      `<p class="meta">${title}</p>` +
+      list
+        .map(
+          ([k, n]) =>
+            `<div class="bar"><span>${esc(k)}</span><i style="width:${(n / max) * 55}%"></i><b>${n}</b></div>`,
+        )
+        .join('')
+    );
+  };
+  const tally = (a) =>
+    Object.entries(a.reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]);
+  let h = '<p>아직 기록이 없어요.</p>';
+  if (seen.length) {
+    const both = seen.filter((x) => x.aud != null),
+      gap = both.length ? Math.round(avg(both.map((x) => x.my * 20 - x.aud))) : null;
+    const num = (v, l) => `<div><b>${v}</b><span class="meta">${l}</span></div>`;
+    h =
+      `<div class="nums">${num(seen.length + '편', '본 작품')}${num('★ ' + avg(seen.map((x) => x.my)).toFixed(1), '평균 별점')}${num(gap === null ? '-' : (gap > 0 ? '+' : '') + gap, '관객 점수와 차이')}</div>` +
+      bars('많이 본 장르', tally(seen.flatMap((x) => x.genres)).slice(0, 5)) +
+      bars(
+        '별점 분포',
+        tally(seen.map((x) => '★ ' + x.my)).sort((a, b) => b[0].slice(2) - a[0].slice(2)),
+      );
+  }
+  recRun++;
+  $('recs').innerHTML = recView('통계', h);
   $('recs').showModal();
 };
-$('recs').onclick=e=>{
-  if(e.target.closest('[data-again]')){$('recs').scrollTop=0;$('rec').onclick();return}
-  const w=e.target.closest('[data-wish]');
-  if(w){const [k,n]=w.dataset.wish.split(':');w.disabled=true;pick({media_type:k,id:+n},0,0,true).then(()=>{if(items.some(x=>x.id===k+n))w.textContent='담음';else w.disabled=false});return}
-  const no=e.target.closest('[data-no]');
-  if(no){save('watch-no',[...load('watch-no',[]),no.dataset.no]);no.closest('.recoWrap').remove();return}
-  const b=e.target.closest('[data-name]');
-  if(b){$('recs').close();$('title').value=b.dataset.name;$('title').scrollIntoView();$('msg').textContent='보셨다면 "찾기"를 눌러 주세요.';$('title').focus({preventScroll:true})}
-  else if(e.target===$('recs'))$('recs').close();
+$('recs').onclick = (e) => {
+  if (e.target.closest('[data-again]')) {
+    $('recs').scrollTop = 0;
+    $('rec').onclick();
+    return;
+  }
+  const w = e.target.closest('[data-wish]');
+  if (w) {
+    const [k, n] = w.dataset.wish.split(':');
+    w.disabled = true;
+    pick({ media_type: k, id: +n }, 0, 0, true).then(() => {
+      if (items.some((x) => x.id === k + n)) w.textContent = '담음';
+      else w.disabled = false;
+    });
+    return;
+  }
+  const no = e.target.closest('[data-no]');
+  if (no) {
+    save('watch-no', [...load('watch-no', []), no.dataset.no]);
+    no.closest('.recoWrap').remove();
+    return;
+  }
+  const b = e.target.closest('[data-name]');
+  if (b) {
+    $('recs').close();
+    $('title').value = b.dataset.name;
+    $('title').scrollIntoView();
+    $('msg').textContent = '보셨다면 "찾기"를 눌러 주세요.';
+    $('title').focus({ preventScroll: true });
+  } else if (e.target === $('recs')) $('recs').close();
 };
-let exGenre='',exPage=0,exRun=0;
-async function exGenresDraw(){
-  const kind=$('exKind').value;exGenre='';exRun++;
-  $('exList').innerHTML='';$('exMore').hidden=true;$('exMsg').textContent='장르를 골라 주세요.';
-  try{
-    let list=(await tmdb(`genre/${kind}/list`)).genres.map(g=>({q:'with_genres='+g.id,name:g.name}));
-    if(kind==='tv')list.unshift({q:'with_keywords=9840',name:'로맨스'});
-    const KOG={'Action & Adventure':'액션·모험','Sci-Fi & Fantasy':'SF·판타지','War & Politics':'전쟁·정치',Kids:'키즈',Reality:'리얼리티',Talk:'토크',Soap:'연속극',News:'뉴스'};
-    if(kind===$('exKind').value)$('exGenres').innerHTML=list.map(g=>`<button type="button" data-q="${g.q}" aria-pressed="false">${esc(KOG[g.name]||g.name)}</button>`).join('');
-  }catch(e){$('exMsg').textContent=e.message}
+let exGenre = '',
+  exPage = 0,
+  exRun = 0;
+async function exGenresDraw() {
+  const kind = $('exKind').value;
+  exGenre = '';
+  exRun++;
+  $('exList').innerHTML = '';
+  $('exMore').hidden = true;
+  $('exMsg').textContent = '장르를 골라 주세요.';
+  try {
+    let list = (await tmdb(`genre/${kind}/list`)).genres.map((g) => ({
+      q: 'with_genres=' + g.id,
+      name: g.name,
+    }));
+    if (kind === 'tv') list.unshift({ q: 'with_keywords=9840', name: '로맨스' });
+    if (kind === $('exKind').value)
+      $('exGenres').innerHTML = list
+        .map(
+          (g) =>
+            `<button type="button" data-q="${g.q}" aria-pressed="false">${esc(KO[g.name] || g.name)}</button>`,
+        )
+        .join('');
+  } catch (e) {
+    $('exMsg').textContent = e.message;
+  }
 }
-async function exLoad(){
-  const run=++exRun,kind=$('exKind').value,sort=$('exSort').value;
-  $('exMore').hidden=true;$('exMore').classList.remove('err');$('exMsg').textContent='불러오는 중…';
-  try{
-    const d=await tmdb('discover/'+kind,`&${exGenre}&sort_by=${sort}&vote_count.gte=${sort[0]==='v'?200:20}&page=${exPage+1}`);
-    if(run!==exRun)return;
+async function exLoad() {
+  const run = ++exRun,
+    kind = $('exKind').value,
+    sort = $('exSort').value;
+  $('exMore').hidden = true;
+  $('exMore').classList.remove('err');
+  $('exMsg').textContent = '불러오는 중…';
+  try {
+    const d = await tmdb(
+      'discover/' + kind,
+      `&${exGenre}&sort_by=${sort}&vote_count.gte=${sort[0] === 'v' ? 200 : 20}&page=${exPage + 1}`,
+    );
+    if (run !== exRun) return;
     exPage++;
-    for(const r of d.results){
-      const b=document.createElement('button');b.type='button';
-      const name=r.title||r.name;
-      if(items.some(x=>ref(x)?.[0]===kind+r.id||x.title===name))continue;
-      b.innerHTML=`${r.poster_path?`<span class="ph"><img src="https://image.tmdb.org/t/p/w342${esc(r.poster_path)}" alt="" loading="lazy"></span>`:''}<div>${esc(name)}</div><div class="meta">${esc((r.release_date||r.first_air_date||'').slice(0,4))}</div>`;
-      b.onclick=()=>peek(r,kind,b);
+    for (const r of d.results) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const name = r.title || r.name;
+      if (items.some((x) => ref(x)?.[0] === kind + r.id || x.title === name)) continue;
+      b.innerHTML = `${r.poster_path ? `<span class="ph"><img src="https://image.tmdb.org/t/p/w342${esc(r.poster_path)}" alt="" loading="lazy"></span>` : ''}<div>${esc(name)}</div><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))}</div>`;
+      b.onclick = () => peek(r, kind, b);
       $('exList').append(b);
     }
-    $('exMsg').textContent=$('exList').children.length?'':'작품이 없어요.';
-    $('exMore').hidden=exPage>=Math.min(d.total_pages,500);
-    setTimeout(exNear,100);
-  }catch(e){if(run===exRun){$('exMsg').textContent=e.message;$('exMore').hidden=false;$('exMore').classList.add('err')}}
+    $('exMsg').textContent = $('exList').children.length ? '' : '작품이 없어요.';
+    $('exMore').hidden = exPage >= Math.min(d.total_pages, 500);
+    setTimeout(exNear, 100);
+  } catch (e) {
+    if (run === exRun) {
+      $('exMsg').textContent = e.message;
+      $('exMore').hidden = false;
+      $('exMore').classList.add('err');
+    }
+  }
 }
-async function peek(r,kind,tile){
-  const box=$('detail'),name=r.title||r.name,key='peek'+kind+r.id;
-  box.dataset.id=key;box.innerHTML='<div class="body"><p>불러오는 중…</p></div>';box.showModal();
-  try{
-    const d=await tmdb(`${kind}/${r.id}`,'&append_to_response=credits');
-    if(!box.open||box.dataset.id!==key)return;
-    const who=d.created_by?.length?d.created_by:(d.credits?.crew||[]).filter(c=>c.job==='Director');
-    const rows=[[kind==='tv'?'제작':'감독',who.map(p=>p.name).join(', ')],['출연',(d.credits?.cast||[]).slice(0,6).map(p=>p.name).join(', ')],[kind==='tv'?'회차':'상영 시간',kind==='tv'?(d.number_of_episodes?d.number_of_episodes+'화':''):d.runtime?d.runtime+'분':'']];
-    box.innerHTML=`${d.backdrop_path?`<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">`:''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date||r.first_air_date||'').slice(0,4))} | ${esc((d.genres||[]).map(g=>g.name).join(', '))} | TMDB ${Number(d.vote_average||0).toFixed(1)}</div><p>${esc(d.overview||'등록된 줄거리가 없어요.')}</p>${rows.filter(v=>v[1]).map(v=>`<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`).join('')}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
-    const put=async wish=>{
-      const my=wish?0:+$('peekScore').value,seasons=(d.seasons||[]).filter(v=>v.season_number>0);
-      $('peekAdd').disabled=true;box.close();
-      if(!wish&&kind==='tv'&&seasons.length>1){$('explore').close();$('title').scrollIntoView()}
-      await pick({...r,media_type:kind},my,wish?0:undefined,wish);
-      if(items.some(x=>ref(x)?.[0]===kind+r.id))tile.remove();
-      else if($('explore').open)$('exMsg').textContent=$('msg').textContent;
+async function peek(r, kind, tile) {
+  const box = $('detail'),
+    name = r.title || r.name,
+    key = 'peek' + kind + r.id;
+  box.dataset.id = key;
+  box.innerHTML = '<div class="body"><p>불러오는 중…</p></div>';
+  box.showModal();
+  try {
+    const d = await tmdb(`${kind}/${r.id}`, '&append_to_response=credits');
+    if (!box.open || box.dataset.id !== key) return;
+    const who = d.created_by?.length
+      ? d.created_by
+      : (d.credits?.crew || []).filter((c) => c.job === 'Director');
+    const rows = [
+      [kind === 'tv' ? '제작' : '감독', who.map((p) => p.name).join(', ')],
+      [
+        '출연',
+        (d.credits?.cast || [])
+          .slice(0, 6)
+          .map((p) => p.name)
+          .join(', '),
+      ],
+      [
+        kind === 'tv' ? '회차' : '상영 시간',
+        kind === 'tv'
+          ? d.number_of_episodes
+            ? d.number_of_episodes + '화'
+            : ''
+          : d.runtime
+            ? d.runtime + '분'
+            : '',
+      ],
+    ];
+    box.innerHTML = `${d.backdrop_path ? `<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">` : ''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))} | ${esc((d.genres || []).map((g) => g.name).join(', '))} | TMDB ${Number(d.vote_average || 0).toFixed(1)}</div><p>${esc(d.overview || '등록된 줄거리가 없어요.')}</p>${rows
+      .filter((v) => v[1])
+      .map((v) => `<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`)
+      .join(
+        '',
+      )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
+    const put = async (wish) => {
+      const my = wish ? 0 : +$('peekScore').value,
+        seasons = (d.seasons || []).filter((v) => v.season_number > 0);
+      $('peekAdd').disabled = true;
+      box.close();
+      if (!wish && kind === 'tv' && seasons.length > 1) {
+        $('explore').close();
+        $('title').scrollIntoView();
+      }
+      await pick({ ...r, media_type: kind }, my, wish ? 0 : undefined, wish);
+      if (items.some((x) => ref(x)?.[0] === kind + r.id)) tile.remove();
+      else if ($('explore').open) $('exMsg').textContent = $('msg').textContent;
     };
-    $('peekAdd').onclick=()=>put(false);$('peekWish').onclick=()=>put(true);
-  }catch(e){box.innerHTML=`<div class="body"><p>정보를 가져오지 못했어요. ${esc(e.message)}</p><form method="dialog"><button>닫기</button></form></div>`}
+    $('peekAdd').onclick = () => put(false);
+    $('peekWish').onclick = () => put(true);
+  } catch (e) {
+    box.innerHTML = `<div class="body"><p>정보를 가져오지 못했어요. ${esc(e.message)}</p><form method="dialog"><button>닫기</button></form></div>`;
+  }
 }
-function exReset(){exPage=0;$('exList').innerHTML='';if(exGenre)exLoad()}
-$('browse').onclick=()=>{
-  if(!keys.tmdb){$('msg').textContent='TMDB 키를 먼저 저장해 주세요.';return}
-  $('exKind').value='movie';$('exSort').value='popularity.desc';exPage=0;$('exGenres').innerHTML='';$('exTop').hidden=true;
-  $('explore').showModal();$('explore').scrollTop=0;exGenresDraw();
+function exReset() {
+  exPage = 0;
+  $('exList').innerHTML = '';
+  if (exGenre) exLoad();
+}
+$('browse').onclick = () => {
+  if (!keys.tmdb) {
+    $('msg').textContent = 'TMDB 키를 먼저 저장해 주세요.';
+    return;
+  }
+  $('exKind').value = 'movie';
+  $('exSort').value = 'popularity.desc';
+  exPage = 0;
+  $('exGenres').innerHTML = '';
+  $('exTop').hidden = true;
+  $('explore').showModal();
+  $('explore').scrollTop = 0;
+  exGenresDraw();
 };
-$('exGenres').onclick=e=>{
-  const b=e.target.closest('[data-q]');if(!b)return;
-  [...$('exGenres').children].forEach(c=>c.setAttribute('aria-pressed',c===b));
-  exGenre=b.dataset.q;exReset();
+$('exGenres').onclick = (e) => {
+  const b = e.target.closest('[data-q]');
+  if (!b) return;
+  [...$('exGenres').children].forEach((c) => c.setAttribute('aria-pressed', c === b));
+  exGenre = b.dataset.q;
+  exReset();
 };
-$('exKind').onchange=()=>{$('exGenres').innerHTML='';exGenresDraw()};
-$('exSort').onchange=exReset;
-$('exMore').onclick=exLoad;
-function exNear(){const d=$('explore');if(d.open&&!$('exMore').hidden&&!$('exMore').classList.contains('err')&&d.scrollTop+d.clientHeight>d.scrollHeight-600)exLoad()}
-$('explore').onscroll=()=>{$('exTop').hidden=$('explore').scrollTop<500;exNear()};
-$('exTop').onclick=()=>$('explore').scrollTo({top:0,behavior:'smooth'});
-$('exClose').onclick=()=>$('explore').close();
-$('export').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));
-  a.download='list.json';a.click();
+$('exKind').onchange = () => {
+  $('exGenres').innerHTML = '';
+  exGenresDraw();
 };
-$('import').onchange=async e=>{
-  try{
-    const data=JSON.parse(await e.target.files[0].text());
-    if(!Array.isArray(data)||!data.every(x=>x.id&&Array.isArray(x.genres)))throw 0;
-    const have=new Set(items.map(x=>x.id));
-    items.push(...data.filter(x=>!have.has(x.id)));
-    save('watch-items',items);render();$('msg').textContent='기록을 가져왔어요.';
-  }catch{$('msg').textContent='기록 파일을 읽지 못했어요.'}
+$('exSort').onchange = exReset;
+$('exMore').onclick = exLoad;
+function exNear() {
+  const d = $('explore');
+  if (
+    d.open &&
+    !$('exMore').hidden &&
+    !$('exMore').classList.contains('err') &&
+    d.scrollTop + d.clientHeight > d.scrollHeight - 600
+  )
+    exLoad();
+}
+$('explore').onscroll = () => {
+  $('exTop').hidden = $('explore').scrollTop < 500;
+  exNear();
 };
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&$('results').children.length){$('results').innerHTML='';$('msg').textContent='';$('title').value=''}});
-document.addEventListener('click',e=>{const p=e.composedPath();if($('results').children.length&&!p.includes($('results'))&&!p.includes($('add'))){searchRun++;$('results').innerHTML='';$('msg').textContent=''}});
-$('title').addEventListener('input',()=>{if(!$('title').value){$('results').innerHTML='';$('msg').textContent=''}});
-addEventListener('scroll',()=>{$('top').hidden=scrollY<600},{passive:true});
-$('top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
-$('setup').hidden=!(keys.omdb||location.hash==='#edit'||location.protocol==='file:');
-addEventListener('hashchange',()=>location.reload());
+$('exTop').onclick = () => $('explore').scrollTo({ top: 0, behavior: 'smooth' });
+$('exClose').onclick = () => $('explore').close();
+$('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(items)], { type: 'application/json' }));
+  a.download = 'list.json';
+  a.click();
+};
+$('import').onchange = async (e) => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(data) || !data.every((x) => x.id && Array.isArray(x.genres))) throw 0;
+    const have = new Set(items.map((x) => x.id));
+    items.push(...data.filter((x) => !have.has(x.id)));
+    save('watch-items', items);
+    render();
+    $('msg').textContent = '기록을 가져왔어요.';
+  } catch {
+    $('msg').textContent = '기록 파일을 읽지 못했어요.';
+  }
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]') && $('results').children.length) {
+    $('results').innerHTML = '';
+    $('msg').textContent = '';
+    $('title').value = '';
+  }
+});
+document.addEventListener('click', (e) => {
+  const p = e.composedPath();
+  if ($('results').children.length && !p.includes($('results')) && !p.includes($('add'))) {
+    searchRun++;
+    $('results').innerHTML = '';
+    $('msg').textContent = '';
+  }
+});
+$('title').addEventListener('input', () => {
+  if (!$('title').value) {
+    $('results').innerHTML = '';
+    $('msg').textContent = '';
+  }
+});
+addEventListener(
+  'scroll',
+  () => {
+    $('top').hidden = scrollY < 600;
+  },
+  { passive: true },
+);
+$('top').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+$('setup').hidden = !(keys.omdb || location.hash === '#edit' || location.protocol === 'file:');
+addEventListener('hashchange', () => location.reload());
 showTab(false);
 let msgTimer;
-new MutationObserver(()=>{clearTimeout(msgTimer);if(/저장 완료|저장했어요|마쳤어요|가져왔어요|이미 본/.test($('msg').textContent))msgTimer=setTimeout(()=>$('msg').textContent='',3000)}).observe($('msg'),{childList:true});
+new MutationObserver(() => {
+  clearTimeout(msgTimer);
+  if (/저장 완료|저장했어요|마쳤어요|가져왔어요|이미 본/.test($('msg').textContent))
+    msgTimer = setTimeout(() => ($('msg').textContent = ''), 3000);
+}).observe($('msg'), { childList: true });
 sync();
-if(location.hash!=='#edit'&&!keys.omdb){
-  fetch('list.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
-    if(!Array.isArray(d))return;
-    viewer=true;items=d;document.body.classList.add('viewer');render();
-  }).catch(()=>{});
+if (location.hash !== '#edit' && !keys.omdb) {
+  fetch('list.json?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!Array.isArray(d)) return;
+      viewer = true;
+      items = d;
+      document.body.classList.add('viewer');
+      render();
+    })
+    .catch(() => {});
 }
 </script>
 </body>
