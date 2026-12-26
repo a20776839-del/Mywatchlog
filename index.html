@@ -1164,20 +1164,9 @@ input#find:focus::placeholder{opacity:1}
 /* 팝업 사진 자리는 미리 잡아 둠 */
 #detail>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 #dInfo{min-height:96px}
-/* 탭 전환 */
-#list{view-transition-name:list}
+/* 탭 밑줄 */
 #tabs button[aria-pressed=true]{position:relative;border-bottom-color:transparent}
-#tabs button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--ink);view-transition-name:ink}
-::view-transition-group(ink){animation-duration:.3s;animation-timing-function:cubic-bezier(.32,1.15,.5,1)}
-::view-transition-group(list){animation:none}
-::view-transition-old(list){animation:.18s ease both vt-out}
-::view-transition-new(list){animation:.34s .06s cubic-bezier(.2,.7,.2,1) both vt-in}
-@keyframes vt-out{to{opacity:0;translate:-24px 0}}
-@keyframes vt-in{from{opacity:0;translate:32px 0}}
-html[data-dir=prev]::view-transition-old(list){animation-name:vt-out-r}
-html[data-dir=prev]::view-transition-new(list){animation-name:vt-in-l}
-@keyframes vt-out-r{to{opacity:0;translate:24px 0}}
-@keyframes vt-in-l{from{opacity:0;translate:-32px 0}}
+#tabs button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--ink)}
 /* 필터 메뉴 */
 .menu{position:absolute;z-index:20;min-width:150px;max-height:320px;overflow-y:auto;padding:6px;background:#222227;border:1px solid #ffffff1a;border-radius:14px;box-shadow:0 16px 40px #000a;transform-origin:top left;animation:menu-in .22s cubic-bezier(.32,1.25,.5,1);scrollbar-width:none}
 .menu button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:14px;text-align:left;white-space:nowrap}
@@ -1730,27 +1719,40 @@ function setList(html) {
   t.innerHTML = html;
   const nodes = [...t.content.children].map((n) => {
     const key = n.outerHTML;
-    if (!cardCache.has(key)) cardCache.set(key, n);
+    if (!cardCache.has(key)) {
+      n.querySelectorAll('img').forEach((i) => (i.loading = 'eager'));
+      cardCache.set(key, n);
+    }
     return cardCache.get(key);
   });
   $('list').replaceChildren(...nodes);
 }
 // 탭 밑줄이 미끄러지고 목록이 살짝 떠오름
-// 크롬의 화면 전환 기능: 이전 화면과 새 화면이 겹치며 움직임
+// 바로 바꾸고, 보이는 카드와 밑줄만 가볍게 움직임
 function switchTab(w) {
   if (w === tab) return;
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return showTab(w);
-  document.documentElement.dataset.dir = w ? 'next' : 'prev';
-  document.startViewTransition(async () => {
-    showTab(w);
-    const imgs = [...$('list').querySelectorAll('img')].slice(0, 10);
-    imgs.forEach((i) => (i.loading = 'eager'));
-    await Promise.race([
-      Promise.all(imgs.map((i) => i.decode().catch(() => {}))),
-      new Promise((r) => setTimeout(r, 200)),
-    ]);
-  });
+  const line = () => $('tabs').querySelector('[data-tab][aria-pressed="true"]'),
+    from = line().getBoundingClientRect();
+  showTab(w);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const to = line().getBoundingClientRect(),
+    ease = 'cubic-bezier(.2,.7,.2,1)';
+  line().animate(
+    [
+      { transformOrigin: 'left', transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` },
+      { transformOrigin: 'left', transform: 'none' },
+    ],
+    { duration: 240, easing: ease, pseudoElement: '::after' },
+  );
+  [...$('list').children].slice(0, 10).forEach((card) =>
+    card.animate([{ opacity: 0, transform: `translateX(${w ? 16 : -16}px)` }, { opacity: 1, transform: 'none' }], {
+      duration: 240,
+      easing: ease,
+    }),
+  );
 }
+// 포스터를 미리 받아 둬서 늦게 뜨지 않게
+setTimeout(() => items.forEach((x) => x.poster && (new Image().src = x.poster)), 1500);
 // 구분·장르·정렬 메뉴 (마우스일 때만, 휴대폰은 기본 메뉴)
 let menu;
 function closeMenu() {
