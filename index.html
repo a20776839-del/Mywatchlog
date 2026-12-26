@@ -1179,7 +1179,11 @@ input#find:focus::placeholder{opacity:1}
 #detail .who:hover,#detail .who:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .whoHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:16px 0 10px;background:var(--card)}
 #detail .body:has(.whoHead){padding-top:0}
-#detail .whoHead form{margin:0 0 0 auto}
+#detail .whoHead h2{line-height:1.3}
+#detail .whoHead form{flex:none}
+#detail .whoHead button{display:grid;place-items:center;flex:none}
+#detail .whoHead button svg{display:block}
+#detailDel{margin-left:auto}
 .whoHead h2{margin:0}
 .works{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
 #detail .works button{position:relative;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
@@ -1942,7 +1946,7 @@ async function openDetail(id) {
       return;
     }
     box.dataset.shown = id;
-    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot"><form method="dialog"><button>닫기</button></form>${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
+    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><div class="head whoHead"><h2>${esc(x.title)}</h2><form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot">${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
   };
   box.dataset.id = id;
   box.dataset.shown = '';
@@ -2059,7 +2063,7 @@ async function showPerson(name, role) {
     prev = { nodes: [...box.childNodes], id: box.dataset.id, shown: box.dataset.shown, top: box.scrollTop },
     key = 'who' + name;
   const view = (body) => {
-    box.innerHTML = `<div class="body"><div class="whoHead"><button type="button" aria-label="뒤로">←</button><h2>${esc(name)}</h2><form method="dialog"><button aria-label="닫기">✕</button></form></div>${body}</div>`;
+    box.innerHTML = `<div class="body"><div class="head whoHead"><button type="button" title="뒤로" aria-label="뒤로"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>${esc(name)}</h2><form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div>${body}</div>`;
     box.querySelector('.whoHead button').onclick = () => {
       box.replaceChildren(...prev.nodes);
       box.dataset.id = prev.id;
@@ -2532,12 +2536,12 @@ async function peek(r, kind, tile) {
             : '',
       ],
     ];
-    box.innerHTML = `${d.backdrop_path ? `<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">` : ''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))} | ${esc((d.genres || []).map((g) => g.name).join(', '))} | TMDB ${Number(d.vote_average || 0).toFixed(1)}</div><p>${esc(d.overview || '등록된 줄거리가 없어요.')}</p>${rows
+    box.innerHTML = `${d.backdrop_path ? `<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">` : ''}<div class="body"><div class="head whoHead"><h2>${esc(name)}</h2><form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))} | ${esc((d.genres || []).map((g) => g.name).join(', '))} | TMDB ${Number(d.vote_average || 0).toFixed(1)}</div><p>${esc(d.overview || '등록된 줄거리가 없어요.')}</p>${rows
       .filter((v) => v[1])
       .map((v) => `<div><span class="meta">${v[0]}</span> ${people(v[0], v[1])}</div>`)
       .join(
         '',
-      )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
+      )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">추가</button><button type="button" id="peekWish">찜</button></div></div>`;
     const put = async (wish) => {
       const my = wish ? 0 : +$('peekScore').value,
         seasons = (d.seasons || []).filter((v) => v.season_number > 0);
