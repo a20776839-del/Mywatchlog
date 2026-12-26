@@ -1123,6 +1123,11 @@ button:hover,#find:focus{border-color:var(--line)}
 @media(max-width:700px){#hero{height:220px}}
 #hero::after{background:linear-gradient(90deg,#111113cc,#11111366 25%,#11111300 45%),linear-gradient(0deg,#111113aa,#11111300 35%)}
 .heroText{text-shadow:0 1px 8px #000c}
+.hist{padding-top:20px;align-items:stretch}
+.hist div{position:relative;display:flex;flex-direction:column;justify-content:flex-end}
+.hist div::before{content:attr(data-n);position:absolute;top:-20px;left:50%;translate:-50% 0;color:var(--ink);font-size:12px;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
+.hist div:hover::before{opacity:1}
+.hist div:hover i{filter:brightness(1.2)}
 </style>
 </head>
 <body>
@@ -1207,6 +1212,7 @@ $('saveKeys').onclick = () => {
   $('setup').open = false;
   $('msg').textContent = '키를 저장했어요.';
   sync();
+  backfill();
 };
 
 // list.json 자동 올리기
@@ -1661,10 +1667,8 @@ $('list').onchange = (e) => {
   }
 };
 let undoTimer;
-$('list').onclick = (e) => {
-  const b = e.target.closest('[data-del]');
-  if (!b) return;
-  const i = items.findIndex((x) => x.id === b.dataset.del),
+function removeItem(id) {
+  const i = items.findIndex((x) => x.id === id),
     [gone] = items.splice(i, 1);
   save('watch-items', items);
   render();
@@ -1678,6 +1682,10 @@ $('list').onclick = (e) => {
   };
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => ($('toast').hidden = true), 7000);
+}
+$('list').onclick = (e) => {
+  const b = e.target.closest('[data-del]');
+  if (b) removeItem(b.dataset.del);
 };
 let rows = load('watch-rows', false);
 function showView() {
@@ -1801,7 +1809,7 @@ $('detail').onclick = (e) => {
   if (e.target.closest('#detailDel')) {
     const id = $('detail').dataset.id;
     $('detail').close();
-    [...document.querySelectorAll('#list [data-del]')].find((b) => b.dataset.del === id)?.click();
+    removeItem(id);
     return;
   }
   const pick = e.target.closest('[data-bg]');
@@ -2078,7 +2086,7 @@ $('stat').onclick = () => {
     const num = (v, l) => `<div><b>${v}</b><span class="meta">${l}</span></div>`;
     h =
       `<div class="nums">${num(seen.length + '편', '본 작품')}${num('★ ' + avg(seen.map((x) => x.my)).toFixed(1), '평균 별점')}${num(seen.filter((x) => x.my >= 4.5).length + '편', '4.5점 이상')}</div>` +
-      sec('별점 분포', `<div class="hist">${counts.map((n, i) => `<div title="${n}편"><i style="height:${(n / peak) * 80}px"></i><span>${(i + 1) / 2}</span></div>`).join('')}</div>`) +
+      sec('별점 분포', `<div class="hist">${counts.map((n, i) => `<div data-n="${n}편"><i style="height:${(n / peak) * 80}px"></i><span>${(i + 1) / 2}</span></div>`).join('')}</div>`) +
       sec('내 최고작', posters([...seen].sort((a, b) => b.my - a.my).slice(0, 15))) +
       sec('많이 본 장르', bars(group((x) => x.genres)));
   }
@@ -2216,7 +2224,7 @@ async function peek(r, kind, tile) {
       .map((v) => `<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`)
       .join(
         '',
-      )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">봤어요, 기록에 추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
+      )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
     const put = async (wish) => {
       const my = wish ? 0 : +$('peekScore').value,
         seasons = (d.seasons || []).filter((v) => v.season_number > 0);
