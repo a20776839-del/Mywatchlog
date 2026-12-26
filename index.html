@@ -1161,6 +1161,30 @@ input#find:focus,input#find:not(:placeholder-shown){width:230px;padding:0 14px 0
 input#find:focus::placeholder{opacity:1}
 @media(prefers-reduced-motion:reduce){input#find{transition:none}}
 #list{min-height:70vh;align-content:start}
+/* 팝업 사진 자리는 미리 잡아 둠 */
+#detail>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#dInfo{min-height:96px}
+/* 탭 전환 */
+#list{view-transition-name:list}
+#tabs button[aria-pressed=true]{position:relative;border-bottom-color:transparent}
+#tabs button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--ink);view-transition-name:ink}
+::view-transition-group(ink){animation-duration:.3s;animation-timing-function:cubic-bezier(.32,1.15,.5,1)}
+::view-transition-group(list){animation:none}
+::view-transition-old(list){animation:.18s ease both vt-out}
+::view-transition-new(list){animation:.34s .06s cubic-bezier(.2,.7,.2,1) both vt-in}
+@keyframes vt-out{to{opacity:0;translate:-24px 0}}
+@keyframes vt-in{from{opacity:0;translate:32px 0}}
+html[data-dir=prev]::view-transition-old(list){animation-name:vt-out-r}
+html[data-dir=prev]::view-transition-new(list){animation-name:vt-in-l}
+@keyframes vt-out-r{to{opacity:0;translate:24px 0}}
+@keyframes vt-in-l{from{opacity:0;translate:-32px 0}}
+/* 필터 메뉴 */
+.menu{position:absolute;z-index:20;min-width:150px;max-height:320px;overflow-y:auto;padding:6px;background:#222227;border:1px solid #ffffff1a;border-radius:14px;box-shadow:0 16px 40px #000a;transform-origin:top left;animation:menu-in .22s cubic-bezier(.32,1.25,.5,1);scrollbar-width:none}
+.menu button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:14px;text-align:left;white-space:nowrap}
+.menu button:hover{background:#ffffff12;border:0}
+.menu button[aria-selected=true]::after{content:"✓";color:#f5c451}
+@keyframes menu-in{from{opacity:0;scale:.94;translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){.menu{animation:none}}
 </style>
 </head>
 <body>
@@ -1712,29 +1736,62 @@ function setList(html) {
   $('list').replaceChildren(...nodes);
 }
 // 탭 밑줄이 미끄러지고 목록이 살짝 떠오름
-let tabRun = 0;
-async function switchTab(w) {
-  const run = ++tabRun,
-    list = $('list'),
-    still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('tabs')
-    .querySelectorAll('[data-tab]')
-    .forEach((b) => b.setAttribute('aria-pressed', !!b.dataset.tab === w));
-  list.style.transition = still ? 'none' : 'opacity .14s ease';
-  list.style.opacity = 0;
-  if (!still) await new Promise((r) => setTimeout(r, 140));
-  if (run !== tabRun) return;
-  showTab(w);
-  const imgs = [...list.querySelectorAll('img')].slice(0, 10);
-  imgs.forEach((i) => (i.loading = 'eager'));
-  await Promise.race([
-    Promise.all(imgs.map((i) => i.decode().catch(() => {}))),
-    new Promise((r) => setTimeout(r, 250)),
-  ]);
-  if (run !== tabRun) return;
-  list.style.transition = still ? 'none' : 'opacity .3s ease';
-  list.style.opacity = 1;
+// 크롬의 화면 전환 기능: 이전 화면과 새 화면이 겹치며 움직임
+function switchTab(w) {
+  if (w === tab) return;
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return showTab(w);
+  document.documentElement.dataset.dir = w ? 'next' : 'prev';
+  document.startViewTransition(async () => {
+    showTab(w);
+    const imgs = [...$('list').querySelectorAll('img')].slice(0, 10);
+    imgs.forEach((i) => (i.loading = 'eager'));
+    await Promise.race([
+      Promise.all(imgs.map((i) => i.decode().catch(() => {}))),
+      new Promise((r) => setTimeout(r, 200)),
+    ]);
+  });
 }
+// 구분·장르·정렬 메뉴 (마우스일 때만, 휴대폰은 기본 메뉴)
+let menu;
+function closeMenu() {
+  menu?.remove();
+  menu = null;
+}
+function openMenu(sel) {
+  closeMenu();
+  const r = sel.getBoundingClientRect();
+  menu = document.createElement('div');
+  menu.className = 'menu';
+  menu.setAttribute('role', 'listbox');
+  for (const o of sel.options) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', o.selected);
+    b.textContent = o.textContent;
+    b.onclick = () => {
+      closeMenu();
+      sel.value = o.value;
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    menu.append(b);
+  }
+  menu.owner = sel;
+  menu.style.left = r.left + scrollX + 'px';
+  menu.style.top = r.bottom + scrollY + 6 + 'px';
+  document.body.append(menu);
+}
+document.addEventListener('mousedown', (e) => {
+  const sel = e.target.closest('#fType, #fGenre, #sort');
+  if (sel && matchMedia('(pointer: fine)').matches) {
+    e.preventDefault();
+    if (menu?.owner === sel) closeMenu();
+    else openMenu(sel);
+  } else if (menu && !menu.contains(e.target)) closeMenu();
+});
+addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
+addEventListener('resize', closeMenu);
 function slideTab() {
   const on = $('tabs').querySelector('[data-tab][aria-pressed="true"]');
   if (!on) return;
@@ -1856,9 +1913,22 @@ async function openDetail(id) {
     box = $('detail');
   if (!x) return;
   const show = (body) => {
-    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div>${body}<div class="foot"><form method="dialog"><button>닫기</button></form>${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
+    const info = box.querySelector('#dInfo');
+    if (info && box.dataset.shown === String(id)) {
+      info.innerHTML = body;
+      return;
+    }
+    box.dataset.shown = id;
+    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot"><form method="dialog"><button>닫기</button></form>${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
   };
   box.dataset.id = id;
+  box.dataset.shown = '';
+  if (x.bg) {
+    const img = new Image();
+    img.src = x.bg;
+    await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 180))]);
+    if (box.dataset.id !== String(id)) return;
+  }
   show(x.info ? infoHtml(x.info) : viewer ? '<p>아직 정보가 없어요.</p>' : '<p>불러오는 중…</p>');
   box.showModal();
   if (viewer) return;
