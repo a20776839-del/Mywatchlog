@@ -1152,14 +1152,14 @@ h1{margin:0 0 16px}
 @media(hover:none){#hero .arrow{display:none}}
 /* 탭 밑줄 */
 #tabs{position:relative}
-#tabs button[aria-pressed=true]{border-bottom-color:transparent}
-#ink{position:absolute;bottom:-1px;left:0;height:2px;width:0;background:var(--ink);transition:transform .22s ease-out,width .22s ease-out}
+#tabs button[aria-pressed=true]{border-bottom-color:var(--ink)}
+#tabs button:active{scale:1}
 /* 🔍 누르면 펼쳐지는 검색 */
-input#find{width:36px;min-width:36px;flex:none;height:36px;padding:0;border:1px solid transparent;border-radius:18px;cursor:pointer;color:var(--ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 8px center/18px no-repeat;transition:width .45s cubic-bezier(.32,1.25,.5,1),background-color .3s,border-color .3s,box-shadow .3s,padding .3s}
+input#find{width:36px;min-width:36px;flex:none;height:36px;padding:0;border:1px solid transparent;border-radius:18px;cursor:pointer;color:var(--ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 8px center/18px no-repeat;transition:width .4s cubic-bezier(.4,0,.2,1),background-color .4s,border-color .4s,box-shadow .4s,padding .4s cubic-bezier(.4,0,.2,1)}
 input#find::placeholder{opacity:0;transition:opacity .25s}
-input#find:focus,input#find:not(:placeholder-shown){width:230px;padding:0 14px 0 36px;cursor:text;background-color:#ffffff12;border-color:#ffffff22;box-shadow:inset 0 1px 0 #ffffff1f,0 6px 20px #0006;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+input#find:focus,input#find:not(:placeholder-shown){width:230px;padding:0 14px 0 36px;cursor:text;background-color:#ffffff12;border-color:#ffffff22;box-shadow:inset 0 1px 0 #ffffff1f,0 6px 20px #0006;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);transition:width .45s cubic-bezier(.32,1.25,.5,1),background-color .3s,border-color .3s,box-shadow .3s,padding .3s}
 input#find:focus::placeholder{opacity:1}
-@media(prefers-reduced-motion:reduce){#ink,input#find{transition:none}}
+@media(prefers-reduced-motion:reduce){input#find{transition:none}}
 </style>
 </head>
 <body>
@@ -1168,19 +1168,19 @@ input#find:focus::placeholder{opacity:1}
 
 
 <form id="add" class="row">
-<input id="title" class="grow" placeholder="제목 (예: 기생충)" required>
+<input id="title" autocomplete="off" autocorrect="off" spellcheck="false" class="grow" placeholder="제목 (예: 기생충)" required>
 <button class="primary">찾기</button>
 </form>
 <p id="msg" role="status"></p>
 <div id="results"></div>
 
 <div id="hero" role="button" tabindex="0" hidden></div>
-<div class="row" id="tabs"><span id="ink" aria-hidden="true"></span><button type="button" data-tab="">본 작품</button><button type="button" data-tab="1">찜</button></div>
+<div class="row" id="tabs"><button type="button" data-tab="">본 작품</button><button type="button" data-tab="1">찜</button></div>
 <div class="row">
 <select id="fType" aria-label="구분"></select>
 <select id="fGenre" aria-label="장르"></select>
 <select id="sort" aria-label="정렬"><option value="new">최근 추가순</option><option value="my">별점순</option><option value="imdb">IMDb순</option><option value="rt">신선도순</option><option value="aud">관객점수순</option></select>
-<button type="button" id="rec" class="push">추천</button><button type="button" id="browse">장르 탐색</button><button type="button" id="stat">통계</button><input id="find" type="search" placeholder="내 기록에서 제목 검색" aria-label="내 기록에서 제목 검색"><button type="button" id="view" class="icon"></button><button type="button" id="refresh" class="icon" title="정보 새로고침" aria-label="정보 새로고침"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+<button type="button" id="rec" class="push">추천</button><button type="button" id="browse">장르 탐색</button><button type="button" id="stat">통계</button><input id="find" autocomplete="off" autocorrect="off" spellcheck="false" type="search" placeholder="내 기록에서 제목 검색" aria-label="내 기록에서 제목 검색"><button type="button" id="view" class="icon"></button><button type="button" id="refresh" class="icon" title="정보 새로고침" aria-label="정보 새로고침"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
 </div>
 <div id="list"></div>
 
@@ -1715,8 +1715,6 @@ let lastTab = false;
 function slideTab() {
   const on = $('tabs').querySelector('[data-tab][aria-pressed="true"]');
   if (!on) return;
-  $('ink').style.transform = `translateX(${on.offsetLeft}px)`;
-  $('ink').style.width = on.offsetWidth + 'px';
   if (tab !== lastTab && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     $('list').animate([{ opacity: 0.3, translate: `${tab ? 14 : -14}px 0` }, { opacity: 1, translate: '0 0' }], {
       duration: 220,
@@ -2468,6 +2466,7 @@ document.addEventListener('click', (e) => {
 let liveTimer;
 $('find').onkeydown = (e) => {
   if (e.key !== 'Escape') return;
+  e.preventDefault();
   e.target.value = '';
   e.target.blur();
   render();
