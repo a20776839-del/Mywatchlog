@@ -1150,6 +1150,11 @@ h1{margin:0 0 16px}
 #hero:hover .arrow{opacity:.55}
 #hero .arrow:hover,#hero .arrow:focus-visible{opacity:1;background:none}
 @media(hover:none){#hero .arrow{display:none}}
+/* 탭 밑줄 */
+#tabs{position:relative}
+#tabs button[aria-pressed=true]{border-bottom-color:transparent}
+#tabs::after{content:"";position:absolute;bottom:-1px;left:0;height:2px;width:var(--w,0);translate:var(--x,0) 0;background:var(--ink);transition:translate .25s cubic-bezier(.4,0,.2,1),width .25s}
+@media(prefers-reduced-motion:reduce){#tabs::after{transition:none}}
 </style>
 </head>
 <body>
@@ -1403,6 +1408,7 @@ async function audience(id, series) {
 }
 let tab = false;
 function showTab(w) {
+  requestAnimationFrame(slideTab);
   tab = w;
   $('results').innerHTML = '';
   [...$('tabs').children].forEach((b) => b.setAttribute('aria-pressed', !!b.dataset.tab === w));
@@ -1628,27 +1634,34 @@ function showHero(dir) {
     olds.forEach((o) => o.remove());
     return;
   }
-  const o = { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)' };
+  const o = { duration: 450, easing: 'cubic-bezier(.4,0,.2,1)' };
   el.animate([{ translate: `${dir * 100}% 0` }, { translate: '0 0' }], o);
   olds.forEach((old) =>
     old.animate([{ translate: '0 0' }, { translate: `${-dir * 100}% 0` }], { ...o, fill: 'forwards' })
       .finished.then(() => old.remove()),
   );
 }
-let heroTimer, swipeX, swiped;
+let heroTimer, swipeX, swiped, heroBusy;
 // 다음 사진을 먼저 받은 뒤에 옆으로 넘김
 function moveHero(dir) {
   const pool = heroPool();
-  if (pool.length < 2) return;
+  if (pool.length < 2 || heroBusy) return;
+  heroBusy = true;
   clearTimeout(heroTimer);
   const turn = (heroTurn + dir + pool.length) % pool.length,
     img = new Image();
-  img.onload = img.onerror = () => {
-    heroTurn = turn;
-    showHero(dir);
-    autoHero();
-  };
   img.src = heroSrc(pool[turn]);
+  img
+    .decode()
+    .catch(() => {})
+    .then(() => {
+      heroTurn = turn;
+      showHero(dir);
+      autoHero();
+      // 양옆 사진을 미리 받아 둠
+      for (const d of [1, -1]) new Image().src = heroSrc(pool[(turn + d + pool.length) % pool.length]);
+      setTimeout(() => (heroBusy = false), 460);
+    });
 }
 function autoHero() {
   clearTimeout(heroTimer);
@@ -1681,6 +1694,31 @@ $('hero').ontouchend = (e) => {
     moveHero(dx < 0 ? 1 : -1);
   }
 };
+const cardCache = new Map();
+function setList(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const nodes = [...t.content.children].map((n) => {
+    const key = n.outerHTML;
+    if (!cardCache.has(key)) cardCache.set(key, n);
+    return cardCache.get(key);
+  });
+  $('list').replaceChildren(...nodes);
+}
+// 탭 밑줄이 미끄러지고 목록이 살짝 떠오름
+let lastTab = false;
+function slideTab() {
+  const on = $('tabs').querySelector('[aria-pressed="true"]');
+  if (!on) return;
+  $('tabs').style.setProperty('--x', on.offsetLeft + 'px');
+  $('tabs').style.setProperty('--w', on.offsetWidth + 'px');
+  if (tab !== lastTab && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('list').animate([{ opacity: 0.3, translate: `${tab ? 14 : -14}px 0` }, { opacity: 1, translate: '0 0' }], {
+      duration: 220,
+      easing: 'ease-out',
+    });
+  lastTab = tab;
+}
 function render() {
   showHero();
   items.forEach((x) => {
@@ -1708,7 +1746,7 @@ function render() {
       (!g || x.genres.includes(g)),
   );
   if (s !== 'new') view.sort((a, b) => (b[s] ?? -1) - (a[s] ?? -1));
-  $('list').innerHTML =
+  setList(
     view
       .map(
         (
@@ -1726,7 +1764,8 @@ function render() {
       ? '<p class="meta">맞는 작품이 없어요.</p>'
       : tab
         ? '<p class="meta">찜한 작품이 없어요. 제목을 입력하고 "찾기"를 눌러 보세요.</p>'
-        : '<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>');
+        : '<p class="meta">아직 기록이 없어요. 위에 제목을 입력해 첫 작품을 추가하세요.</p>'),
+  );
 }
 $('list').onchange = (e) => {
   const x = items.find((i) => i.id === e.target.dataset.id);
