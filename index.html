@@ -1174,6 +1174,17 @@ input#find:focus::placeholder{opacity:1}
 .menu button[aria-selected=true]::after{content:"✓";color:#f5c451}
 @keyframes menu-in{from{opacity:0;scale:.94;translate:0 -6px}}
 @media(prefers-reduced-motion:reduce){.menu{animation:none}}
+/* 감독·배우 작품 보기 */
+#detail .who,#detail .who:hover{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+#detail .who:hover,#detail .who:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.whoHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.whoHead h2{margin:0}
+.works{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
+#detail .works button{position:relative;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.works img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px}
+.works span{display:block;margin-top:4px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.works em{position:absolute;top:4px;left:4px;padding:1px 6px;border-radius:4px;background:#000c;color:#fff;font-size:11px;font-style:normal}
+@media(max-width:600px){.works{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -1898,9 +1909,17 @@ $('view').onclick = () => {
 showView();
 $('find').oninput = render;
 ['fType', 'fGenre', 'sort'].forEach((id) => ($(id).onchange = render));
+// 감독·출연 이름은 누를 수 있게 (방문자는 API 키가 없어서 글자만)
+const people = (label, text) =>
+  viewer || !keys.tmdb || !['감독', '제작', '출연'].includes(label)
+    ? esc(text)
+    : String(text)
+        .split(', ')
+        .map((n) => `<button type="button" class="who" data-who="${esc(n)}" data-role="${label}">${esc(n)}</button>`)
+        .join(', ');
 const infoHtml = (i) =>
   `<p>${esc(i.p || '등록된 줄거리가 없어요.')}</p>` +
-  i.r.map((r) => `<div><span class="meta">${esc(r[0])}</span> ${esc(r[1])}</div>`).join('');
+  i.r.map((r) => `<div><span class="meta">${esc(r[0])}</span> ${people(r[0], r[1])}</div>`).join('');
 function keepInfo(id, p, r) {
   const x = items.find((i) => i.id === id),
     info = { p, r: r.filter((v) => v[1] && v[1] !== 'N/A') };
@@ -2032,6 +2051,72 @@ $('detail').onclick = (e) => {
   }
   if (e.target === $('detail')) $('detail').close();
 };
+async function showPerson(name, role) {
+  const box = $('detail'),
+    [, kind, num] = box.dataset.id.match(/(movie|tv)(\d+)/) || [],
+    prev = { nodes: [...box.childNodes], id: box.dataset.id, shown: box.dataset.shown, top: box.scrollTop },
+    key = 'who' + name;
+  const view = (body) => {
+    box.innerHTML = `<div class="body"><div class="whoHead"><button type="button" aria-label="뒤로">←</button><h2>${esc(name)}</h2></div>${body}</div>`;
+    box.querySelector('.whoHead button').onclick = () => {
+      box.replaceChildren(...prev.nodes);
+      box.dataset.id = prev.id;
+      box.dataset.shown = prev.shown;
+      box.scrollTop = prev.top;
+    };
+  };
+  box.dataset.id = key;
+  box.scrollTop = 0;
+  view('<p>불러오는 중…</p>');
+  try {
+    let person;
+    if (kind) {
+      // 동명이인을 피하려고 이 작품의 제작진에서 먼저 찾음
+      const d = await detail(kind, num);
+      person = [...(d.created_by || []), ...(d.credits?.crew || []), ...(d.credits?.cast || [])].find(
+        (p) => p.name === name,
+      );
+    }
+    person ||= (await tmdb('search/person', '&query=' + encodeURIComponent(name))).results[0];
+    if (!person) throw new Error('인물을 찾지 못했어요.');
+    const c = await tmdb(`person/${person.id}/combined_credits`);
+    const list =
+      role === '출연'
+        ? c.cast.filter((r) => !/self|본인/i.test(r.character || ''))
+        : c.crew.filter((r) => ['Director', 'Creator'].includes(r.job));
+    const works = [...new Map(list.map((r) => [r.media_type + r.id, r])).values()]
+      .filter((r) => r.poster_path && !(r.genre_ids || []).some((g) => g === 10764 || g === 10767))
+      .sort((a, b) => b.vote_count - a.vote_count)
+      .slice(0, 30);
+    if (!box.open || box.dataset.id !== key) return;
+    const owned = (r) => items.find((x) => ref(x)?.[0] === r.media_type + r.id);
+    view(
+      works.length
+        ? `<div class="works">${works
+            .map((r, i) => {
+              const x = owned(r);
+              return `<button type="button" data-i="${i}"><img src="https://image.tmdb.org/t/p/w185${esc(r.poster_path)}" alt="" loading="lazy">${x ? `<em>${x.wish ? '찜' : '봤어요'}</em>` : ''}<span>${esc(r.title || r.name)}</span></button>`;
+            })
+            .join('')}</div>`
+        : '<p>보여줄 작품이 없어요.</p>',
+    );
+    box.querySelectorAll('[data-i]').forEach((b) => {
+      b.onclick = () => {
+        const r = works[b.dataset.i],
+          x = owned(r);
+        box.scrollTop = 0;
+        if (x) openDetail(x.id);
+        else peek(r, r.media_type, b);
+      };
+    });
+  } catch (e) {
+    if (box.dataset.id === key) view(`<p>가져오지 못했어요. ${esc(e.message)}</p>`);
+  }
+}
+$('detail').addEventListener('click', (e) => {
+  const w = e.target.closest('[data-who]');
+  if (w) showPerson(w.dataset.who, w.dataset.role);
+});
 const cache = new Map();
 function detail(k, n) {
   const key = k + n;
@@ -2447,7 +2532,7 @@ async function peek(r, kind, tile) {
     ];
     box.innerHTML = `${d.backdrop_path ? `<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">` : ''}<div class="body"><h2>${esc(name)}</h2><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))} | ${esc((d.genres || []).map((g) => g.name).join(', '))} | TMDB ${Number(d.vote_average || 0).toFixed(1)}</div><p>${esc(d.overview || '등록된 줄거리가 없어요.')}</p>${rows
       .filter((v) => v[1])
-      .map((v) => `<div><span class="meta">${v[0]}</span> ${esc(v[1])}</div>`)
+      .map((v) => `<div><span class="meta">${v[0]}</span> ${people(v[0], v[1])}</div>`)
       .join(
         '',
       )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">추가</button><button type="button" id="peekWish">찜</button><form method="dialog"><button>닫기</button></form></div></div>`;
