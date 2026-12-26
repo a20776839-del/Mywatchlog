@@ -1065,6 +1065,16 @@ button{transition:background-color .15s,border-color .15s,color .15s,scale .12s}
 button:active{scale:.96}
 .viewer #tabs{display:none}
 @media(prefers-reduced-motion:reduce){dialog,dialog::backdrop,button{transition:none}}
+.tops{display:flex;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}
+.tops figure{flex:0 0 calc((100% - 32px)/4.5)}
+#recs .bar b{width:44px}
+.hist i{transform-origin:bottom;animation:growY .5s ease-out backwards}
+#recs .bar em i{transform-origin:left;animation:growX .5s ease-out backwards}
+.hist div:nth-child(n+4) i,#recs .bar:nth-of-type(even) em i{animation-delay:.08s}
+.hist div:nth-child(n+7) i{animation-delay:.16s}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes growX{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.hist i,#recs .bar em i{animation:none}}
 </style>
 </head>
 <body>
@@ -1952,12 +1962,12 @@ $('stat').onclick = () => {
     seen.reduce((o, x) => (keys(x).forEach((k) => (o[k] ||= []).push(x.my)), o), {});
   const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : '');
   const bars = (g, order) => {
-    const list = Object.entries(g).sort(order || ((a, b) => b[1].length - a[1].length)).slice(0, 6);
+    const list = Object.entries(g).sort(order || ((a, b) => b[1].length - a[1].length)).slice(0, 5);
     const max = Math.max(...list.map((v) => v[1].length), 1);
     return list
       .map(
         ([k, v]) =>
-          `<div class="bar"><span>${esc(k)}</span><em><i style="width:${(v.length / max) * 100}%"></i></em><b>${v.length}편 · ★${avg(v).toFixed(1)}</b></div>`,
+          `<div class="bar"><span>${esc(k)}</span><em><i style="width:${(v.length / max) * 100}%"></i></em><b>${v.length}편</b></div>`,
       )
       .join('');
   };
@@ -1971,21 +1981,14 @@ $('stat').onclick = () => {
       .join('')}</div>`;
   let h = '<p>아직 기록이 없어요.</p>';
   if (seen.length) {
-    const score = (x) => (x.aud != null ? +x.aud : parseFloat(x.imdb) * 10);
-    const diff = seen.filter((x) => score(x) > 0).map((x) => ({ x, d: x.my * 20 - score(x) }));
-    diff.sort((a, b) => b.d - a.d);
     const counts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => seen.filter((x) => x.my === i / 2).length);
     const peak = Math.max(...counts, 1);
     const num = (v, l) => `<div><b>${v}</b><span class="meta">${l}</span></div>`;
     h =
       `<div class="nums">${num(seen.length + '편', '본 작품')}${num('★ ' + avg(seen.map((x) => x.my)).toFixed(1), '평균 별점')}${num(seen.filter((x) => x.my >= 4.5).length + '편', '4.5점 이상')}</div>` +
       sec('별점 분포', `<div class="hist">${counts.map((n, i) => `<div title="${n}편"><i style="height:${(n / peak) * 80}px"></i><span>${(i + 1) / 2}</span></div>`).join('')}</div>`) +
-      sec('내 최고작', posters([...seen].sort((a, b) => b.my - a.my).slice(0, 5))) +
-      sec('남들보다 좋게 본 작품', posters(diff.filter((v) => v.d > 0).slice(0, 5).map((v) => v.x))) +
-      sec('남들보다 박하게 준 작품', posters(diff.filter((v) => v.d < 0).slice(-5).reverse().map((v) => v.x))) +
-      sec('장르', bars(group((x) => x.genres))) +
-      sec('개봉 연대', bars(group((x) => (+x.year ? [Math.floor(parseInt(x.year) / 10) * 10 + '년대'] : [])), (a, b) => b[0].localeCompare(a[0]))) +
-      sec('구분', bars(group((x) => [x.type])));
+      sec('내 최고작', posters([...seen].sort((a, b) => b.my - a.my).slice(0, 15))) +
+      sec('많이 본 장르', bars(group((x) => x.genres)));
   }
   recRun++;
   $('recs').innerHTML = recView('통계', h);
