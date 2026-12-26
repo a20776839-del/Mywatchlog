@@ -1162,7 +1162,7 @@ button:hover,#find:focus{border-color:var(--line)}
 <dialog id="detail" aria-label="작품 정보"></dialog>
 <dialog id="recs" aria-label="추천 작품"></dialog>
 <dialog id="explore" aria-label="장르 탐색"><button type="button" id="exClose" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="body"><h2>장르 탐색</h2>
-<div class="row"><select id="exKind" aria-label="영화 또는 드라마"><option value="movie">영화</option><option value="tv">드라마·시리즈</option></select><select id="exSort" aria-label="정렬"><option value="popularity.desc">인기순</option><option value="vote_average.desc">평점순</option></select></div>
+<div class="row"><select id="exKind" aria-label="영화 또는 드라마"><option value="movie">영화</option><option value="tv">드라마·시리즈</option></select><select id="exSort" aria-label="정렬"><option value="vote_count.desc">많이 본 순</option><option value="popularity.desc">요즘 인기순</option><option value="vote_average.desc">평점순</option></select></div>
 <div id="exGenres" class="row"></div><div id="exList"></div><p id="exMsg" class="meta"></p><button type="button" id="exMore" hidden>다시 시도</button></div><button type="button" id="exTop" title="맨 위로" aria-label="맨 위로" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">되돌리기</button></div>
 <p class="meta">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
@@ -1424,8 +1424,12 @@ $('add').onsubmit = async (e) => {
   const q = $('title').value.trim(),
     wish = tab,
     my = 3;
-  $('msg').textContent = '찾는 중…';
-  $('results').innerHTML = '';
+  const live = !e.submitter; // 치는 동안 검색
+  clearTimeout(liveTimer);
+  if (!live) {
+    $('msg').textContent = '찾는 중…';
+    $('results').innerHTML = '';
+  }
   const run = ++searchRun;
   try {
     if (!keys.tmdb) {
@@ -1461,6 +1465,8 @@ $('add').onsubmit = async (e) => {
       left = found.filter((r) => !have(r)).slice(0, 20);
     if (run !== searchRun) return;
     $('msg').textContent = left.length ? '' : hidden ? '이미 담은 작품이에요.' : '검색 결과가 없어요.';
+    $('results').innerHTML = '';
+    $('results').scrollTop = 0;
     for (const r of left) {
       const line = document.createElement('div');
       line.className = 'hit';
@@ -1865,7 +1871,10 @@ $('rec').onclick = async () => {
     show = (b, again) => {
       if (run === recRun) box.innerHTML = recView('내 취향 추천', b, again);
     };
-  const mine = items.filter((x) => ref(x) && !x.wish).slice(0, 40);
+  const mine = [
+    ...items.filter((x) => ref(x) && !x.wish).slice(0, 40),
+    ...items.filter((x) => ref(x) && x.wish).slice(0, 10),
+  ];
   show('<p>취향을 분석하는 중이에요. 조금 걸려요…</p>');
   if (!box.open) box.showModal();
   if (!keys.tmdb || !mine.some((x) => x.my >= 3.5)) {
@@ -1886,7 +1895,7 @@ $('rec').onclick = async () => {
   await Promise.all(
     mine.map(async (x) => {
       const [, k, n] = ref(x),
-        w = x.my - 3 || 0.2;
+        w = x.wish ? 0.8 : x.my - 3 || 0.2;
       try {
         const d = await detail(k, n);
         for (const [f, m] of features(d)) {
@@ -1897,6 +1906,20 @@ $('rec').onclick = async () => {
           (d.recommendations?.results || []).forEach((r, i) => push(k, r, (w * (20 - i)) / 20, x.title));
       } catch {}
     }),
+  );
+  // 관심 없음으로 넘긴 작품의 특징은 감점
+  await Promise.all(
+    load('watch-no', [])
+      .slice(-15)
+      .map(async (key) => {
+        try {
+          const [, k, n] = key.match(/^(movie|tv)(\d+)/);
+          for (const [f, m] of features(await detail(k, n))) {
+            taste.set(f, (taste.get(f) || 0) - 0.6 * m);
+            count.set(f, (count.get(f) || 0) + 1);
+          }
+        } catch {}
+      }),
   );
   const fit = (f) => (taste.get(f) || 0) / Math.sqrt(count.get(f) || 1);
   const directors = [...taste.keys()]
@@ -1926,7 +1949,7 @@ $('rec').onclick = async () => {
           list = features(d);
         const match = list.reduce((t, [f, m]) => t + fit(f) * m, 0) / Math.sqrt(list.length || 1);
         const quality = (d.vote_count * d.vote_average + 300 * 6.5) / (d.vote_count + 300);
-        c.score = match + c.link + (quality - 6.5) * 2;
+        c.score = match + c.link + (quality - 6.5) * 2 + Math.min(Math.log10(d.vote_count + 1), 4) * 0.5 - (d.vote_count < 300 ? 2 : 0);
         c.d = d;
         const hit = (t) =>
           list.filter(([f]) => f[0] === t && fit(f) > 0).sort((a, b) => fit(b[0]) - fit(a[0]))[0]?.[2];
@@ -1987,6 +2010,8 @@ async function aiRec() {
       .map((x) => `${x.title} (${x.year}) ${x.my}`)
       .join('\n');
     const skip = [...aiShown].join(', ');
+    const wished = items.filter((x) => x.wish).map((x) => x.title).slice(0, 30).join(', ');
+    const passed = load('watch-no-t', []).slice(-30).join(', ');
     const ask = () =>
       fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
         method: 'POST',
@@ -1996,7 +2021,7 @@ async function aiRec() {
             {
               parts: [
                 {
-                  text: `다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 14개를 추천해라. 장르와 나라를 다양하게 하라.${skip ? ' 다음은 제외: ' + skip : ''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 25자 이내의 짧은 말"}]`,
+                  text: `다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 14개를 추천해라. 많은 사람이 본 유명한 작품을 우선하고 장르를 다양하게 하라. 낮은 별점을 준 작품과 비슷한 것은 피해라.${wished ? ' 내가 찜한 작품(관심 있음): ' + wished + '.' : ''}${passed ? ' 관심 없다고 넘긴 작품(비슷한 것도 피해라): ' + passed + '.' : ''}${skip ? ' 다음은 제외: ' + skip : ''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 25자 이내의 짧은 말"}]`,
                 },
               ],
             },
@@ -2113,6 +2138,7 @@ $('recs').onclick = (e) => {
   const no = e.target.closest('[data-no]');
   if (no) {
     save('watch-no', [...load('watch-no', []), no.dataset.no]);
+    save('watch-no-t', [...load('watch-no-t', []), no.closest('.recoWrap').querySelector('b').textContent].slice(-60));
     no.closest('.recoWrap').remove();
     return;
   }
@@ -2326,7 +2352,13 @@ document.addEventListener('click', (e) => {
     $('msg').textContent = '';
   }
 });
+let liveTimer;
 $('title').addEventListener('input', () => {
+  clearTimeout(liveTimer);
+  searchRun++;
+  const q = $('title').value.trim();
+  // 한글 자음만 친 상태는 건너뜀
+  if (keys.tmdb && q && !/[ㄱ-ㅎㅏ-ㅣ]$/.test(q)) liveTimer = setTimeout(() => $('add').requestSubmit(), 350);
   if (!$('title').value) {
     $('results').innerHTML = '';
     $('msg').textContent = '';
