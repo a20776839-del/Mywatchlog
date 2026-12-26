@@ -1128,6 +1128,21 @@ button:hover,#find:focus{border-color:var(--line)}
 .hist div::before{content:attr(data-n);position:absolute;top:-20px;left:50%;translate:-50% 0;color:var(--ink);font-size:12px;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
 .hist div:hover::before{opacity:1}
 .hist div:hover i{filter:brightness(1.2)}
+/* 위쪽 간격 정리 */
+main{padding-top:24px}
+h1{margin:0 0 16px}
+#hero{margin:14px 0 0}
+#tabs{margin:20px 0 10px}
+/* 옆으로 넘기기 */
+#hero{touch-action:pan-y;user-select:none}
+#hero::after{display:none}
+.slide{position:absolute;inset:0}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#111113cc,#11111366 25%,#11111300 45%),linear-gradient(0deg,#111113aa,#11111300 35%)}
+#hero .arrow{position:absolute;z-index:3;top:50%;translate:0 -50%;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#0008;color:#fff;font-size:24px;line-height:1;opacity:0;transition:opacity .2s}
+#hero .prev{left:12px}
+#hero .next{right:12px}
+#hero:hover .arrow,#hero .arrow:focus-visible{opacity:1}
+@media(hover:none){#hero .arrow{display:none}}
 </style>
 </head>
 <body>
@@ -1142,7 +1157,7 @@ button:hover,#find:focus{border-color:var(--line)}
 <p id="msg" role="status"></p>
 <div id="results"></div>
 
-<button type="button" id="hero" hidden></button>
+<div id="hero" role="button" tabindex="0" hidden></div>
 <div class="row" id="tabs"><button type="button" data-tab="">본 작품</button><button type="button" data-tab="1">찜</button></div>
 <div class="row">
 <select id="fType" aria-label="구분"></select>
@@ -1580,11 +1595,11 @@ const norm = (v) => String(v).toLowerCase().replace(/\s/g, '');
 let heroTurn = Math.floor(Math.random() * 100);
 function heroPool() {
   const seen = items.filter((x) => !x.wish && x.bg).sort((a, b) => b.my - a.my),
-    best = seen.filter((x) => x.my >= 4.5);
+    best = seen.filter((x) => x.my >= 4);
   return best.length >= 5 ? best : seen.slice(0, 5);
 }
 const heroSrc = (x) => x.bg.replace('/w780/', '/w1280/');
-function showHero() {
+function showHero(dir) {
   const pool = heroPool(),
     box = $('hero');
   box.hidden = !pool.length;
@@ -1593,25 +1608,72 @@ function showHero() {
     genres = x.genres.slice(0, 2).join(' · ');
   box.dataset.id = x.id;
   const html = `<img src="${esc(heroSrc(x))}" alt=""><span class="heroText"><b>${esc(x.title)}</b> <small>${esc(x.year)}</small><span class="heroMeta"><span class="hstar" role="img" aria-label="별점 ${x.my}">★★★★★<i style="width:${x.my * 20}%">★★★★★</i></span> ${esc(genres)}</span></span>`;
-  if (box.shown !== html) box.innerHTML = box.shown = html;
+  if (box.shown === html) return;
+  box.shown = html;
+  if (!box.firstChild)
+    box.innerHTML = `<button type="button" class="arrow prev" aria-label="이전 작품">‹</button><button type="button" class="arrow next" aria-label="다음 작품">›</button>`;
+  const olds = [...box.querySelectorAll('.slide')],
+    el = document.createElement('div');
+  el.className = 'slide';
+  el.innerHTML = html;
+  box.prepend(el);
+  if (!dir || !olds.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    olds.forEach((o) => o.remove());
+    return;
+  }
+  const o = { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)' };
+  el.animate([{ translate: `${dir * 100}% 0` }, { translate: '0 0' }], o);
+  olds.forEach((old) =>
+    old.animate([{ translate: '0 0' }, { translate: `${-dir * 100}% 0` }], { ...o, fill: 'forwards' })
+      .finished.then(() => old.remove()),
+  );
 }
-setInterval(() => {
-  const box = $('hero'),
-    pool = heroPool();
-  if (pool.length < 2 || document.hidden || box.matches(':hover') || document.querySelector('dialog[open]')) return;
-  // 다음 사진을 먼저 받은 뒤에 바꿔서 끊기지 않게
-  const img = new Image();
-  img.onload = () => {
-    box.classList.add('fade');
-    setTimeout(() => {
-      heroTurn++;
-      showHero();
-      box.classList.remove('fade');
-    }, 350);
+let heroTimer, swipeX, swiped;
+// 다음 사진을 먼저 받은 뒤에 옆으로 넘김
+function moveHero(dir) {
+  const pool = heroPool();
+  if (pool.length < 2) return;
+  clearTimeout(heroTimer);
+  const turn = (heroTurn + dir + pool.length) % pool.length,
+    img = new Image();
+  img.onload = img.onerror = () => {
+    heroTurn = turn;
+    showHero(dir);
+    autoHero();
   };
-  img.src = heroSrc(pool[(heroTurn + 1) % pool.length]);
-}, 8000);
-$('hero').onclick = () => openDetail($('hero').dataset.id);
+  img.src = heroSrc(pool[turn]);
+}
+function autoHero() {
+  clearTimeout(heroTimer);
+  heroTimer = setTimeout(() => {
+    if (document.hidden || $('hero').matches(':hover') || document.querySelector('dialog[open]')) autoHero();
+    else moveHero(1);
+  }, 8000);
+}
+autoHero();
+$('hero').onclick = (e) => {
+  const arrow = e.target.closest('.arrow');
+  if (arrow) moveHero(arrow.classList.contains('next') ? 1 : -1);
+  else if (!swiped) openDetail($('hero').dataset.id);
+  swiped = false;
+};
+$('hero').onkeydown = (e) => {
+  if (e.target === $('hero') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    openDetail($('hero').dataset.id);
+  }
+};
+$('hero').ontouchstart = (e) => {
+  swipeX = e.touches[0].clientX;
+  swiped = false;
+};
+$('hero').ontouchend = (e) => {
+  const dx = e.changedTouches[0].clientX - swipeX;
+  if (Math.abs(dx) > 40) {
+    swiped = true;
+    moveHero(dx < 0 ? 1 : -1);
+  }
+};
 function render() {
   showHero();
   items.forEach((x) => {
