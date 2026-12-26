@@ -1191,6 +1191,13 @@ input#find:focus::placeholder{opacity:1}
 .works span{display:block;margin-top:4px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .works em{position:absolute;top:4px;left:4px;padding:1px 6px;border-radius:4px;background:#000c;color:#fff;font-size:11px;font-style:normal}
 @media(max-width:600px){.works{grid-template-columns:repeat(3,1fr)}}
+/* 안내 알림: 자리를 차지하지 않음 */
+#msg:not(.ask):not(:empty){position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:88vw;margin:0;padding:10px 16px;border-radius:20px;background:#2c2c32;border:1px solid var(--line);color:var(--ink);font-size:13px;box-shadow:0 8px 24px #0008;pointer-events:none}
+/* 찜은 포스터에서 바로 삭제 (되돌리기 가능) */
+#list article:has(.wishsel) [data-del]{display:block;opacity:0;transition:opacity .15s}
+#list article:has(.wishsel):hover [data-del],#list article:has(.wishsel) [data-del]:focus-visible{opacity:1}
+#list.rows article:has(.wishsel) [data-del]{display:flex;font-size:0}
+@media(hover:none){#list article:has(.wishsel) [data-del]{opacity:1}}
 </style>
 </head>
 <body>
@@ -1946,7 +1953,7 @@ async function openDetail(id) {
       return;
     }
     box.dataset.shown = id;
-    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><div class="head whoHead"><h2>${esc(x.title)}</h2><form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot">${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
+    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><div class="head whoHead">${backBtn()}<h2>${esc(x.title)}</h2></div><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot">${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
   };
   box.dataset.id = id;
   box.dataset.shown = '';
@@ -2057,6 +2064,14 @@ $('detail').onclick = (e) => {
   }
   if (e.target === $('detail')) $('detail').close();
 };
+const listStack = [];
+const backBtn = () =>
+  listStack.length
+    ? '<button type="button" data-listback title="목록으로" aria-label="목록으로"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>'
+    : '';
+$('detail').addEventListener('close', () => {
+  if (!$('detail').open) listStack.length = 0;
+});
 async function showPerson(name, role) {
   const box = $('detail'),
     [, kind, num] = box.dataset.id.match(/(movie|tv)(\d+)/) || [],
@@ -2110,6 +2125,7 @@ async function showPerson(name, role) {
       b.onclick = () => {
         const r = works[b.dataset.i],
           x = owned(r);
+        listStack.push({ nodes: [...box.childNodes], id: key, top: box.scrollTop });
         box.scrollTop = 0;
         if (x) openDetail(x.id);
         else peek(r, r.media_type, b);
@@ -2120,10 +2136,27 @@ async function showPerson(name, role) {
   }
 }
 $('detail').addEventListener('click', (e) => {
+  if (e.target.closest('[data-listback]')) {
+    const v = listStack.pop(),
+      box = $('detail');
+    box.replaceChildren(...v.nodes);
+    box.dataset.id = v.id;
+    box.scrollTop = v.top;
+    return;
+  }
   const w = e.target.closest('[data-who]');
   if (w) showPerson(w.dataset.who, w.dataset.role);
 });
 const cache = new Map();
+let toastTimer;
+new MutationObserver(() => {
+  const el = $('msg'),
+    t = el.textContent;
+  clearTimeout(toastTimer);
+  el.classList.toggle('ask', t.includes('어느 시즌'));
+  if (t && !t.endsWith('…') && !el.classList.contains('ask'))
+    toastTimer = setTimeout(() => (el.textContent = ''), t.includes('완료') ? 2500 : 5000);
+}).observe($('msg'), { childList: true });
 function detail(k, n) {
   const key = k + n;
   if (!cache.has(key)) {
@@ -2227,12 +2260,9 @@ $('rec').onclick = async () => {
       } catch {}
     }),
   );
-  let all = [...cand.values()].filter((c) => !shown.has(c.k + c.r.id));
-  if (!all.length) {
-    shown.clear();
-    all = [...cand.values()];
-  }
-  const pool = all.sort((a, b) => b.link - a.link).slice(0, 40);
+  // 아직 안 보여준 것부터, 모자라면 전에 보여준 것도
+  const old = (c) => (shown.has(c.k + c.r.id) ? 1 : 0);
+  const pool = [...cand.values()].sort((a, b) => old(a) - old(b) || b.link - a.link).slice(0, 60);
   await Promise.all(
     pool.map(async (c) => {
       try {
@@ -2263,7 +2293,7 @@ $('rec').onclick = async () => {
   const genresOf = (c) => (c.d.genres || []).map((g) => g.id);
   while (top.length < 8 && rest.length) {
     const value = (c) =>
-      c.score - (2.5 * genresOf(c).reduce((t, g) => t + (used[g] || 0), 0)) / (genresOf(c).length || 1);
+      c.score - old(c) * 100 - (2.5 * genresOf(c).reduce((t, g) => t + (used[g] || 0), 0)) / (genresOf(c).length || 1);
     rest.sort((a, b) => value(b) - value(a));
     const c = rest.shift();
     if (genresOf(c).some((g) => used[g] >= 3)) continue;
@@ -2271,13 +2301,13 @@ $('rec').onclick = async () => {
     genresOf(c).forEach((g) => (used[g] = (used[g] || 0) + 1));
   }
 
-  if (!top.length && shown.size) {
-    shown.clear();
-    return $('rec').onclick();
-  }
-  pool.forEach((c) => {
-    if (top.includes(c) || !c.d || c.d.vote_count < 500 || c.d.vote_average < 7) shown.add(c.k + c.r.id);
-  });
+  // 조건이 빡빡해서 8개가 안 되면 기준을 조금 낮춰 채움
+  const extra = pool
+    .filter((c) => c.d && !top.includes(c) && c.d.vote_count >= 100 && c.d.vote_average >= 6.5 && !names.has(c.d.title || c.d.name))
+    .sort((a, b) => old(a) - old(b) || b.score - a.score);
+  top.push(...extra.slice(0, 8 - top.length));
+  if (top.every(old)) shown.clear();
+  top.forEach((c) => shown.add(c.k + c.r.id));
   show(top.map(recCard).join('') || '<p>새로 추천할 작품을 찾지 못했어요.</p>', true);
 };
 const basicRec = $('rec').onclick,
@@ -2300,7 +2330,7 @@ async function aiRec() {
       .slice(0, 100)
       .map((x) => `${x.title} (${x.year}) ${x.my}`)
       .join('\n');
-    const skip = [...aiShown].join(', ');
+    const skip = () => [...aiShown].slice(-150).join(', ');
     const wished = items.filter((x) => x.wish).map((x) => x.title).slice(0, 30).join(', ');
     const passed = load('watch-no-t', []).slice(-30).join(', ');
     const ask = () =>
@@ -2312,7 +2342,7 @@ async function aiRec() {
             {
               parts: [
                 {
-                  text: `다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 14개를 추천해라. 많은 사람이 본 유명한 작품을 우선하고 장르를 다양하게 하라. 낮은 별점을 준 작품과 비슷한 것은 피해라.${wished ? ' 내가 찜한 작품(관심 있음): ' + wished + '.' : ''}${passed ? ' 관심 없다고 넘긴 작품(비슷한 것도 피해라): ' + passed + '.' : ''}${skip ? ' 다음은 제외: ' + skip : ''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 25자 이내의 짧은 말"}]`,
+                  text: `다음은 내가 본 작품과 5점 만점 별점이다.\n${mine}\n\n별점 차이를 보고 취향을 파악해, 위에 없는 실제 작품 24개를 추천해라. 많은 사람이 본 유명한 작품을 우선하고 장르를 다양하게 하라. 낮은 별점을 준 작품과 비슷한 것은 피해라.${wished ? ' 내가 찜한 작품(관심 있음): ' + wished + '.' : ''}${passed ? ' 관심 없다고 넘긴 작품(비슷한 것도 피해라): ' + passed + '.' : ''}${skip() ? ' 다음은 제외: ' + skip() : ''}\nJSON 배열만 답해라: [{"title":"한국어 제목","year":2000,"kind":"movie 또는 tv","reason":"내 기록의 어떤 점 때문인지 25자 이내의 짧은 말"}]`,
                 },
               ],
             },
@@ -2320,6 +2350,8 @@ async function aiRec() {
           generationConfig: { responseMimeType: 'application/json' },
         }),
       });
+    const top = [];
+    for (let round = 0; round < 2 && top.length < 8; round++) {
     let res = await ask();
     for (const wait of [2000, 5000]) {
       if (res.status < 500) break;
@@ -2327,6 +2359,7 @@ async function aiRec() {
       res = await ask();
     }
     if (res.status >= 500) {
+      if (top.length) break;
       if (run !== recRun || !box.open) return;
       const code = res.status;
       await basicRec();
@@ -2338,6 +2371,7 @@ async function aiRec() {
         );
       return;
     }
+    if (!res.ok && top.length) break;
     if (!res.ok)
       throw new Error(
         res.status === 429
@@ -2350,21 +2384,24 @@ async function aiRec() {
     const found = await Promise.all(
       list.map(async (c) => {
         const k = c.kind === 'tv' ? 'tv' : 'movie';
-        const all = (await tmdb('search/' + k, '&query=' + encodeURIComponent(c.title))).results;
+        const all = (await tmdb('search/' + k, '&query=' + encodeURIComponent(c.title)).catch(() => ({ results: [] }))).results;
         const d =
           all.find((r) => String(r.release_date || r.first_air_date || '').slice(0, 4) == c.year) || all[0];
         aiShown.add(c.title);
         return d && { d, k, reason: c.reason };
       }),
     );
-    const top = found
-      .filter(
-        (c) =>
-          c &&
-          !no.includes(c.k + c.d.id) &&
-          !items.some((x) => ref(x)?.[0] === c.k + c.d.id || x.title === (c.d.title || c.d.name)),
+    for (const c of found) {
+      if (
+        c &&
+        !no.includes(c.k + c.d.id) &&
+        !top.some((t) => t.k + t.d.id === c.k + c.d.id) &&
+        !items.some((x) => ref(x)?.[0] === c.k + c.d.id || x.title === (c.d.title || c.d.name))
       )
-      .slice(0, 10);
+        top.push(c);
+    }
+    }
+    top.splice(8);
     show(top.map(recCard).join('') || '<p>새 작품이 없어요. 다시 눌러 주세요.</p>', true);
   } catch (e) {
     show(`<p>${esc(e.message)}</p>`);
@@ -2421,8 +2458,12 @@ $('recs').onclick = (e) => {
     const [k, n] = w.dataset.wish.split(':');
     w.disabled = true;
     pick({ media_type: k, id: +n }, 0, 0, true).then(() => {
-      if (items.some((x) => x.id === k + n)) w.textContent = '담음';
-      else w.disabled = false;
+      if (!items.some((x) => x.id === k + n)) {
+        w.disabled = false;
+        return;
+      }
+      const card = w.closest('.recoWrap');
+      card.animate([{ opacity: 1 }, { opacity: 0, translate: '24px 0' }], { duration: 220, fill: 'forwards' }).onfinish = () => card.remove();
     });
     return;
   }
@@ -2536,22 +2577,17 @@ async function peek(r, kind, tile) {
             : '',
       ],
     ];
-    box.innerHTML = `${d.backdrop_path ? `<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">` : ''}<div class="body"><div class="head whoHead"><h2>${esc(name)}</h2><form method="dialog"><button title="닫기" aria-label="닫기">${ICON_X}</button></form></div><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))} | ${esc((d.genres || []).map((g) => g.name).join(', '))} | TMDB ${Number(d.vote_average || 0).toFixed(1)}</div><p>${esc(d.overview || '등록된 줄거리가 없어요.')}</p>${rows
+    box.innerHTML = `${d.backdrop_path ? `<img src="https://image.tmdb.org/t/p/w780${esc(d.backdrop_path)}" alt="">` : ''}<div class="body"><div class="head whoHead">${backBtn()}<h2>${esc(name)}</h2></div><div class="meta">${esc((r.release_date || r.first_air_date || '').slice(0, 4))} | ${esc((d.genres || []).map((g) => g.name).join(', '))} | TMDB ${Number(d.vote_average || 0).toFixed(1)}</div><p>${esc(d.overview || '등록된 줄거리가 없어요.')}</p>${rows
       .filter((v) => v[1])
       .map((v) => `<div><span class="meta">${v[0]}</span> ${people(v[0], v[1])}</div>`)
       .join(
         '',
       )}<div class="row acts"><select id="peekScore" aria-label="내 별점">${scoreOptions(3)}</select><button type="button" id="peekAdd">추가</button><button type="button" id="peekWish">찜</button></div></div>`;
     const put = async (wish) => {
-      const my = wish ? 0 : +$('peekScore').value,
-        seasons = (d.seasons || []).filter((v) => v.season_number > 0);
+      const my = wish ? 0 : +$('peekScore').value;
       $('peekAdd').disabled = true;
       box.close();
-      if (!wish && kind === 'tv' && seasons.length > 1) {
-        $('explore').close();
-        $('title').scrollIntoView();
-      }
-      await pick({ ...r, media_type: kind }, my, wish ? 0 : undefined, wish);
+      await pick({ ...r, media_type: kind }, my, 0, wish);
       if (items.some((x) => ref(x)?.[0] === kind + r.id)) tile.remove();
       else if ($('explore').open) $('exMsg').textContent = $('msg').textContent;
     };
