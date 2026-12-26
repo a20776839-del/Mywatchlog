@@ -1199,6 +1199,11 @@ input#find:focus::placeholder{opacity:1}
 #list .wishRow [data-del]{display:block;position:static;width:auto;height:auto;margin:0 0 0 auto;padding:4px 6px;border:0;border-radius:6px;background:none;color:var(--sub);font-size:12px;opacity:1;white-space:nowrap}
 #list .wishRow [data-del]:hover{color:#ff8a80;background:none}
 .viewer #list .wishRow{display:none}
+/* 필터 화살표 */
+.sel{position:relative;display:inline-flex}
+.sel select{appearance:none;padding-right:30px}
+.sel::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;rotate:45deg;pointer-events:none;transition:rotate .25s,margin-top .25s}
+.sel.open::after{rotate:225deg;margin-top:-2px}
 </style>
 </head>
 <body>
@@ -1483,7 +1488,10 @@ function add(entry) {
   $('results').innerHTML = '';
   $('title').value = '';
   $('msg').textContent = `"${entry.title}" 저장 완료`;
-  showTab(!!entry.wish);
+  if (entry.wish) {
+    $('msg').textContent = `"${entry.title}" 찜 완료`;
+    render();
+  } else showTab(false);
 }
 
 $('add').onsubmit = async (e) => {
@@ -1781,6 +1789,7 @@ setTimeout(() => items.forEach((x) => x.poster && (new Image().src = x.poster)),
 // 구분·장르·정렬 메뉴 (마우스일 때만, 휴대폰은 기본 메뉴)
 let menu;
 function closeMenu() {
+  menu?.owner.parentElement.classList.remove('open');
   menu?.remove();
   menu = null;
 }
@@ -1805,9 +1814,16 @@ function openMenu(sel) {
     menu.append(b);
   }
   menu.owner = sel;
+  sel.parentElement.classList.add('open');
   menu.style.left = r.left + scrollX + 'px';
   menu.style.top = r.bottom + scrollY + 6 + 'px';
   document.body.append(menu);
+}
+for (const id of ['fType', 'fGenre', 'sort']) {
+  const wrap = document.createElement('span');
+  wrap.className = 'sel';
+  $(id).before(wrap);
+  wrap.append($(id));
 }
 document.addEventListener('mousedown', (e) => {
   const sel = e.target.closest('#fType, #fGenre, #sort');
@@ -2149,6 +2165,13 @@ $('detail').addEventListener('click', (e) => {
   if (w) showPerson(w.dataset.who, w.dataset.role);
 });
 const cache = new Map();
+new MutationObserver(() => {
+  const box = $('detail');
+  // 처음 열릴 때는 원래 열림 효과만
+  if (!box.open || +getComputedStyle(box).opacity < 0.9 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of box.children)
+    el.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 280, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+}).observe($('detail'), { childList: true });
 let toastTimer;
 new MutationObserver(() => {
   const el = $('msg'),
@@ -2190,6 +2213,31 @@ function recCard({ d, k, reason }) {
   return `<div class="recoWrap"><button type="button" class="reco" data-name="${esc(name)}">${d.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${esc(d.poster_path)}" alt="">` : ''}<span><b>${esc(name)}</b> <span class="meta">${esc((d.release_date || d.first_air_date || '').slice(0, 4))}</span><span class="meta">${esc(reason)}</span></span></button><div class="side"><button type="button" class="wishBtn" data-wish="${k}:${d.id}">찜</button><button type="button" class="no" data-no="${k}${d.id}">관심 없음</button></div></div>`;
 }
 const shown = new Set();
+let spare = [];
+// 모자라면 평점 높은 유명 영화로 채우고, 8개 넘는 건 예비로 둠
+async function showRecs(list, show) {
+  const no = load('watch-no', []),
+    has = (d, k) =>
+      no.includes(k + d.id) ||
+      list.some((c) => c.k + c.d.id === k + d.id) ||
+      items.some((x) => ref(x)?.[0] === k + d.id || x.title === d.title);
+  const start = 1 + Math.floor(Math.random() * 5);
+  for (let page = start; list.length < 14 && page < start + 4; page++) {
+    try {
+      for (const d of (await tmdb('movie/top_rated', '&page=' + page)).results)
+        if (list.length < 14 && d.poster_path && !has(d, 'movie'))
+          list.push({ d, k: 'movie', reason: '평점 높은 유명작' });
+    } catch {
+      break;
+    }
+  }
+  spare = list.slice(8);
+  show(list.slice(0, 8).map(recCard).join('') || '<p>새로 추천할 작품을 찾지 못했어요.</p>', true);
+}
+function refill() {
+  const c = spare.shift();
+  if (c) $('recs').querySelector('.body').insertAdjacentHTML('beforeend', recCard(c));
+}
 $('rec').onclick = async () => {
   const box = $('recs');
   const run = ++recRun,
@@ -2309,7 +2357,7 @@ $('rec').onclick = async () => {
   top.push(...extra.slice(0, 8 - top.length));
   if (top.every(old)) shown.clear();
   top.forEach((c) => shown.add(c.k + c.r.id));
-  show(top.map(recCard).join('') || '<p>새로 추천할 작품을 찾지 못했어요.</p>', true);
+  await showRecs(top, show);
 };
 const basicRec = $('rec').onclick,
   aiShown = new Set();
@@ -2402,8 +2450,7 @@ async function aiRec() {
         top.push(c);
     }
     }
-    top.splice(8);
-    show(top.map(recCard).join('') || '<p>새 작품이 없어요. 다시 눌러 주세요.</p>', true);
+    await showRecs(top, show);
   } catch (e) {
     show(`<p>${esc(e.message)}</p>`);
   }
@@ -2475,7 +2522,10 @@ $('recs').onclick = (e) => {
             { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, borderTopWidth: 0 },
           ],
           { duration: 300, easing: ease, fill: 'forwards' },
-        ).onfinish = () => card.remove();
+        ).onfinish = () => {
+          card.remove();
+          refill();
+        };
       };
     });
     return;
@@ -2485,6 +2535,7 @@ $('recs').onclick = (e) => {
     save('watch-no', [...load('watch-no', []), no.dataset.no]);
     save('watch-no-t', [...load('watch-no-t', []), no.closest('.recoWrap').querySelector('b').textContent].slice(-60));
     no.closest('.recoWrap').remove();
+    refill();
     return;
   }
   const b = e.target.closest('[data-name]');
@@ -2562,7 +2613,8 @@ async function peek(r, kind, tile) {
     name = r.title || r.name,
     key = 'peek' + kind + r.id;
   box.dataset.id = key;
-  box.innerHTML = '<div class="body"><p>불러오는 중…</p></div>';
+  // 이미 열려 있으면 준비될 때까지 지금 화면 유지
+  if (!box.open) box.innerHTML = '<div class="body"><p>불러오는 중…</p></div>';
   box.showModal();
   try {
     const d = await tmdb(`${kind}/${r.id}`, '&append_to_response=credits');
