@@ -1044,6 +1044,27 @@ main {
 .recoWrap .side button,.recoWrap .side .no{width:auto;padding:0 10px;border:0;background:none;color:var(--sub);white-space:nowrap}
 .recoWrap .side button:hover{background:var(--line);color:var(--ink)}
 @media(max-width:700px){.side{flex-direction:column}}
+/* 통계 */
+#recs h3{font-size:13px;color:var(--sub);margin:28px 0 10px;font-weight:600}
+#recs .bar em{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+#recs .bar em i{display:block;height:100%}
+#recs .bar b{flex:none;width:92px;text-align:right;font-size:12px;font-weight:400}
+.hist{display:flex;align-items:flex-end;gap:4px}
+.hist div{flex:1;text-align:center;font-size:11px;color:var(--sub)}
+.hist i{display:block;background:#f5c451;border-radius:3px 3px 0 0;min-height:2px}
+.tops{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tops figure{margin:0;font-size:11px;line-height:1.4;min-width:0}
+.tops img,.tops span{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:var(--line);margin-bottom:4px}
+/* 부드러운 움직임 */
+dialog,dialog::backdrop{opacity:0;transition:opacity .25s ease,transform .25s ease,overlay .25s allow-discrete,display .25s allow-discrete}
+dialog{transform:translateY(14px) scale(.98)}
+dialog[open]{opacity:1;transform:none}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.98)}dialog[open]::backdrop{opacity:0}}
+button{transition:background-color .15s,border-color .15s,color .15s,scale .12s}
+button:active{scale:.96}
+.viewer #tabs{display:none}
+@media(prefers-reduced-motion:reduce){dialog,dialog::backdrop,button{transition:none}}
 </style>
 </head>
 <body>
@@ -1135,6 +1156,7 @@ let syncTimer,
   edits = 0;
 function changed() {
   edits++;
+  setTimeout(backfill, 500);
   localStorage.setItem('watch-dirty', 'true');
   clearTimeout(syncTimer);
   syncTimer = setTimeout(sync, 1500);
@@ -1208,6 +1230,27 @@ async function doSync() {
   }
 }
 
+let filling = false;
+async function backfill() {
+  if (viewer || filling || !keys.tmdb) return;
+  filling = true;
+  for (const id of items.filter((x) => !x.info && ref(x)).map((x) => x.id)) {
+    try {
+      const [, k, n] = id.match(/^(movie|tv)(\d+)/),
+        d = await detail(k, n),
+        crew = d.created_by?.length ? d.created_by : (d.credits?.crew || []).filter((c) => c.job === 'Director');
+      keepInfo(id, d.overview, [
+        [k === 'tv' ? '제작' : '감독', crew.map((c) => c.name).join(', ')],
+        ['출연', (d.credits?.cast || []).slice(0, 6).map((c) => c.name).join(', ')],
+        k === 'tv'
+          ? ['회차', d.number_of_episodes ? '총 ' + d.number_of_episodes + '화' : '']
+          : ['상영 시간', d.runtime ? d.runtime + '분' : ''],
+      ]);
+    } catch {}
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  filling = false;
+}
 async function get(url) {
   const r = await fetch(url);
   if (!r.ok)
@@ -1558,8 +1601,19 @@ $('view').onclick = () => {
 showView();
 $('find').oninput = render;
 ['fType', 'fGenre', 'sort'].forEach((id) => ($(id).onchange = render));
+const infoHtml = (i) =>
+  `<p>${esc(i.p || '등록된 줄거리가 없어요.')}</p>` +
+  i.r.map((r) => `<div><span class="meta">${esc(r[0])}</span> ${esc(r[1])}</div>`).join('');
+function keepInfo(id, p, r) {
+  const x = items.find((i) => i.id === id),
+    info = { p, r: r.filter((v) => v[1] && v[1] !== 'N/A') };
+  if (x && JSON.stringify(x.info) !== JSON.stringify(info)) {
+    x.info = info;
+    save('watch-items', items);
+  }
+  return info;
+}
 async function openDetail(id) {
-  if (viewer) return;
   const x = items.find((i) => i.id === id),
     box = $('detail');
   if (!x) return;
@@ -1567,8 +1621,9 @@ async function openDetail(id) {
     box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div>${body}<form method="dialog"><button>닫기</button></form></div>`;
   };
   box.dataset.id = id;
-  show('<p>불러오는 중…</p>');
+  show(x.info ? infoHtml(x.info) : viewer ? '<p>아직 정보가 없어요.</p>' : '<p>불러오는 중…</p>');
   box.showModal();
+  if (viewer) return;
   let html;
   try {
     const m = String(id).match(/^(movie|tv)(\d+)(?:s(\d+))?$/);
@@ -1622,12 +1677,7 @@ async function openDetail(id) {
         ['상영 시간', o.Runtime],
       ];
     }
-    html =
-      `<p>${esc(plot || '등록된 줄거리가 없어요.')}</p>` +
-      rows
-        .filter((r) => r[1] && r[1] !== 'N/A')
-        .map((r) => `<div><span class="meta">${r[0]}</span> ${esc(r[1])}</div>`)
-        .join('');
+    html = infoHtml(keepInfo(id, plot, rows));
     if (shots.length > 1)
       html +=
         '<p class="meta">배경 사진 바꾸기</p><div class="picks">' +
@@ -1639,7 +1689,7 @@ async function openDetail(id) {
           .join('') +
         '</div>';
   } catch (e) {
-    html = `<p>정보를 가져오지 못했어요. ${esc(e.message)}</p>`;
+    html = x.info ? infoHtml(x.info) : `<p>정보를 가져오지 못했어요. ${esc(e.message)}</p>`;
   }
   if (box.open && box.dataset.id === id) show(html);
 }
@@ -1898,32 +1948,44 @@ $('rec').onclick = () => (keys.gemini && keys.tmdb ? aiRec() : basicRec());
 $('stat').onclick = () => {
   const seen = items.filter((x) => !x.wish);
   const avg = (a) => a.reduce((t, v) => t + v, 0) / a.length;
-  const bars = (title, list) => {
-    const max = Math.max(...list.map((v) => v[1]), 1);
-    return (
-      `<p class="meta">${title}</p>` +
-      list
-        .map(
-          ([k, n]) =>
-            `<div class="bar"><span>${esc(k)}</span><i style="width:${(n / max) * 55}%"></i><b>${n}</b></div>`,
-        )
-        .join('')
-    );
+  const group = (keys) =>
+    seen.reduce((o, x) => (keys(x).forEach((k) => (o[k] ||= []).push(x.my)), o), {});
+  const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : '');
+  const bars = (g, order) => {
+    const list = Object.entries(g).sort(order || ((a, b) => b[1].length - a[1].length)).slice(0, 6);
+    const max = Math.max(...list.map((v) => v[1].length), 1);
+    return list
+      .map(
+        ([k, v]) =>
+          `<div class="bar"><span>${esc(k)}</span><em><i style="width:${(v.length / max) * 100}%"></i></em><b>${v.length}편 · ★${avg(v).toFixed(1)}</b></div>`,
+      )
+      .join('');
   };
-  const tally = (a) =>
-    Object.entries(a.reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]);
+  const posters = (list) =>
+    list.length &&
+    `<div class="tops">${list
+      .map(
+        (x) =>
+          `<figure>${x.poster ? `<img src="${esc(x.poster)}" alt="">` : '<span></span>'}<figcaption>${esc(x.title)}<br><b>★${x.my}</b></figcaption></figure>`,
+      )
+      .join('')}</div>`;
   let h = '<p>아직 기록이 없어요.</p>';
   if (seen.length) {
-    const both = seen.filter((x) => x.aud != null),
-      gap = both.length ? Math.round(avg(both.map((x) => x.my * 20 - x.aud))) : null;
+    const score = (x) => (x.aud != null ? +x.aud : parseFloat(x.imdb) * 10);
+    const diff = seen.filter((x) => score(x) > 0).map((x) => ({ x, d: x.my * 20 - score(x) }));
+    diff.sort((a, b) => b.d - a.d);
+    const counts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => seen.filter((x) => x.my === i / 2).length);
+    const peak = Math.max(...counts, 1);
     const num = (v, l) => `<div><b>${v}</b><span class="meta">${l}</span></div>`;
     h =
-      `<div class="nums">${num(seen.length + '편', '본 작품')}${num('★ ' + avg(seen.map((x) => x.my)).toFixed(1), '평균 별점')}${num(gap === null ? '-' : (gap > 0 ? '+' : '') + gap, '관객 점수와 차이')}</div>` +
-      bars('많이 본 장르', tally(seen.flatMap((x) => x.genres)).slice(0, 5)) +
-      bars(
-        '별점 분포',
-        tally(seen.map((x) => '★ ' + x.my)).sort((a, b) => b[0].slice(2) - a[0].slice(2)),
-      );
+      `<div class="nums">${num(seen.length + '편', '본 작품')}${num('★ ' + avg(seen.map((x) => x.my)).toFixed(1), '평균 별점')}${num(seen.filter((x) => x.my >= 4.5).length + '편', '4.5점 이상')}</div>` +
+      sec('별점 분포', `<div class="hist">${counts.map((n, i) => `<div title="${n}편"><i style="height:${(n / peak) * 80}px"></i><span>${(i + 1) / 2}</span></div>`).join('')}</div>`) +
+      sec('내 최고작', posters([...seen].sort((a, b) => b.my - a.my).slice(0, 5))) +
+      sec('남들보다 좋게 본 작품', posters(diff.filter((v) => v.d > 0).slice(0, 5).map((v) => v.x))) +
+      sec('남들보다 박하게 준 작품', posters(diff.filter((v) => v.d < 0).slice(-5).reverse().map((v) => v.x))) +
+      sec('장르', bars(group((x) => x.genres))) +
+      sec('개봉 연대', bars(group((x) => (+x.year ? [Math.floor(parseInt(x.year) / 10) * 10 + '년대'] : [])), (a, b) => b[0].localeCompare(a[0]))) +
+      sec('구분', bars(group((x) => [x.type])));
   }
   recRun++;
   $('recs').innerHTML = recView('통계', h);
@@ -2178,6 +2240,7 @@ $('top').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 $('setup').hidden = !(keys.omdb || location.hash === '#edit' || location.protocol === 'file:');
 addEventListener('hashchange', () => location.reload());
 showTab(false);
+setTimeout(backfill, 1500);
 let msgTimer;
 new MutationObserver(() => {
   clearTimeout(msgTimer);
@@ -2191,7 +2254,7 @@ if (location.hash !== '#edit' && !keys.omdb) {
     .then((d) => {
       if (!Array.isArray(d)) return;
       viewer = true;
-      items = d;
+      items = d.filter((x) => !x.wish);
       document.body.classList.add('viewer');
       render();
     })
