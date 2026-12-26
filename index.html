@@ -1207,7 +1207,8 @@ input#find:focus::placeholder{opacity:1}
 /* 작품·배우 팝업 크기 통일 */
 #detail{height:min(760px,85vh)}
 /* 추가·찜 줄은 내용 길이와 상관없이 항상 팝업 맨 아래 */
-#detail[open]{display:flex;flex-direction:column}
+#detail{flex-direction:column}
+#detail[open]{display:flex}
 #detail>img{flex:none}
 #detail>.body{display:flex;flex-direction:column;flex:1 0 auto}
 #detail .acts,#detail .foot{margin-top:auto}
@@ -1494,13 +1495,21 @@ function add(entry) {
   } else if (old) Object.assign(old, entry);
   else items.unshift(entry);
   save('watch-items', items);
-  $('results').innerHTML = '';
-  $('title').value = '';
+  const hits = [...$('results').querySelectorAll('.hit')];
+  if (!hits.length) {
+    $('results').innerHTML = '';
+    $('title').value = '';
+  }
   $('msg').textContent = `"${entry.title}" 저장 완료`;
   if (entry.wish) {
     $('msg').textContent = `"${entry.title}" 찜 완료`;
+  }
+  if (hits.length) {
+    hits.find((h) => entry.id === h.dataset.key || entry.id.startsWith(h.dataset.key + 's'))?.remove();
+    if (!$('results').querySelector('.hit')) $('results').innerHTML = $('title').value = '';
     render();
-  } else showTab(false);
+  } else if (entry.wish) render();
+  else showTab(false);
 }
 
 $('add').onsubmit = async (e) => {
@@ -1559,6 +1568,7 @@ $('add').onsubmit = async (e) => {
     for (const r of left) {
       const line = document.createElement('div');
       line.className = 'hit';
+      line.dataset.key = r.media_type + r.id;
       const b = document.createElement('div');
       b.className = 'hitMain';
       const name = r.title || r.name,
@@ -1588,6 +1598,7 @@ async function pick(r, my, sn, wish) {
     const d = await tmdb(`${r.media_type}/${r.id}`, '&append_to_response=external_ids');
     const seasons = (d.seasons || []).filter((v) => v.season_number > 0);
     if (r.media_type === 'tv' && seasons.length > 1 && sn === undefined) {
+      const list = [...$('results').childNodes];
       $('results').innerHTML = '';
       $('results').scrollTop = 0;
       $('msg').textContent = '어느 시즌을 보셨어요?';
@@ -1598,7 +1609,10 @@ async function pick(r, my, sn, wish) {
         b.textContent = v.season_number
           ? `시즌 ${v.season_number}${v.episode_count ? ` (${v.episode_count}화)` : ''}`
           : '전체';
-        b.onclick = () => pick(r, my, v.season_number, wish);
+        b.onclick = () => {
+          $('results').replaceChildren(...list);
+          pick(r, my, v.season_number, wish);
+        };
         $('results').append(b);
       }
       return;
