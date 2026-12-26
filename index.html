@@ -1115,6 +1115,12 @@ button:hover,#find:focus{border-color:var(--line)}
 #hero{margin:20px 0 8px}
 #tabs{margin-top:28px}
 .viewer #tabs+.row{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}
+/* 사진으로 꽉 채우기 */
+#hero{height:500px}
+#hero img{object-position:center 20%}
+.hstar{position:relative;display:inline-block;color:#55555c;font-size:17px;letter-spacing:1px;margin-right:10px;white-space:nowrap}
+.heroMeta .hstar i{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;margin:0;font-size:inherit}
+@media(max-width:700px){#hero{height:220px}}
 </style>
 </head>
 <body>
@@ -1572,7 +1578,7 @@ function showHero() {
   const x = pool[heroTurn % pool.length],
     genres = x.genres.slice(0, 2).join(' · ');
   box.dataset.id = x.id;
-  const html = `<img src="${esc(heroSrc(x))}" alt=""><span class="heroText"><b>${esc(x.title)}</b> <small>${esc(x.year)}</small><span class="heroMeta"><i>${'★'.repeat(Math.floor(x.my))}${x.my % 1 ? '½' : ''}</i> ${esc(genres)}</span></span>`;
+  const html = `<img src="${esc(heroSrc(x))}" alt=""><span class="heroText"><b>${esc(x.title)}</b> <small>${esc(x.year)}</small><span class="heroMeta"><span class="hstar" role="img" aria-label="별점 ${x.my}">★★★★★<i style="width:${x.my * 20}%">★★★★★</i></span> ${esc(genres)}</span></span>`;
   if (box.shown !== html) box.innerHTML = box.shown = html;
 }
 setInterval(() => {
