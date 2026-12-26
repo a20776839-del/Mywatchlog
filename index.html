@@ -1177,7 +1177,9 @@ input#find:focus::placeholder{opacity:1}
 /* 감독·배우 작품 보기 */
 #detail .who,#detail .who:hover{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 #detail .who:hover,#detail .who:focus-visible{text-decoration:underline;text-underline-offset:3px}
-.whoHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.whoHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:16px 0 10px;background:var(--card)}
+#detail .body:has(.whoHead){padding-top:0}
+#detail .whoHead form{margin:0 0 0 auto}
 .whoHead h2{margin:0}
 .works{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
 #detail .works button{position:relative;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
@@ -2057,7 +2059,7 @@ async function showPerson(name, role) {
     prev = { nodes: [...box.childNodes], id: box.dataset.id, shown: box.dataset.shown, top: box.scrollTop },
     key = 'who' + name;
   const view = (body) => {
-    box.innerHTML = `<div class="body"><div class="whoHead"><button type="button" aria-label="뒤로">←</button><h2>${esc(name)}</h2></div>${body}</div>`;
+    box.innerHTML = `<div class="body"><div class="whoHead"><button type="button" aria-label="뒤로">←</button><h2>${esc(name)}</h2><form method="dialog"><button aria-label="닫기">✕</button></form></div>${body}</div>`;
     box.querySelector('.whoHead button').onclick = () => {
       box.replaceChildren(...prev.nodes);
       box.dataset.id = prev.id;
