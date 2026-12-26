@@ -2549,11 +2549,21 @@ $('recs').onclick = (e) => {
   }
   const b = e.target.closest('[data-name]');
   if (b) {
-    $('recs').close();
-    $('title').value = b.dataset.name;
-    $('title').scrollIntoView();
-    $('msg').textContent = '보셨다면 "찾기"를 눌러 주세요.';
-    $('title').focus({ preventScroll: true });
+    const card = b.closest('.recoWrap'),
+      [k, n] = card.querySelector('[data-wish]').dataset.wish.split(':');
+    // 추가·찜하면 추천에서 빼고 다음 작품을 채움
+    detail(k, n)
+      .then((d) =>
+        peek(d, k, {
+          remove: () => {
+            card.remove();
+            refill();
+          },
+        }),
+      )
+      .catch(() => {
+        b.querySelector('.meta:last-child').textContent = '정보를 가져오지 못했어요.';
+      });
   } else if (e.target === $('recs')) $('recs').close();
 };
 let exGenre = '',
