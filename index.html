@@ -1075,6 +1075,21 @@ button:active{scale:.96}
 @keyframes growY{from{transform:scaleY(0)}}
 @keyframes growX{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.hist i,#recs .bar em i{animation:none}}
+/* 삭제 ×, 필터 줄 */
+#list .item{position:relative}
+#list [data-del]{position:absolute;top:8px;right:8px;z-index:2;width:28px;height:28px;margin:0;padding:0;border-radius:50%;background:#000a;color:#fff;font-size:18px;line-height:1}
+#list [data-del]:hover{background:#000}
+.viewer #list [data-del]{display:none}
+#rec,#browse,#stat{border-color:transparent;background:none;color:var(--sub);padding:0 10px}
+#rec:hover,#browse:hover,#stat:hover{background:var(--card);color:var(--ink)}
+#find{border-color:transparent}
+/* 테두리 색 안 생기게, 탭 바로 바뀌게 */
+*:focus,*:focus-visible,.rate:focus-within{outline:none!important}
+button,input,select{-webkit-tap-highlight-color:transparent}
+button:hover,#find:focus{border-color:var(--line)}
+#rec:hover,#browse:hover,#stat:hover,#find:hover,.row .icon:hover{border-color:transparent}
+#tabs button,#tabs button:hover{transition:none;border-color:transparent}
+#tabs button[aria-pressed=true]{border-bottom-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1552,7 +1567,7 @@ function render() {
   <div class="meta">${esc(x.type)}${x.genres.some((g) => g !== x.type) ? ' | ' : ''}${esc(x.genres.filter((g) => g !== x.type).join(', '))}</div>
   ${x.wish ? `<select class="wishsel" data-id="${esc(x.id)}" aria-label="별점 주기"><option value="">별점 주기</option>${scoreOptions()}</select>` : `<span class="rate">★★★★★<i style="width:${Number(x.my) * 20}%">★★★★★</i><select data-id="${esc(x.id)}" aria-label="내 별점">${scoreOptions(x.my)}</select></span>`}
   <div class="scores"><span>IMDb<b>${Number(x.imdb) || '-'}</b></span><span>신선도<b>${x.rt == null ? '-' : Number(x.rt) + '%'}</b></span><span>관객<b>${x.aud == null ? '-' : Number(x.aud) + '%'}</b></span></div>
-  <button data-del="${esc(x.id)}">삭제</button></div></article>`,
+  <button data-del="${esc(x.id)}" title="삭제" aria-label="삭제">×</button></div></article>`,
       )
       .join('') ||
     (items.some((x) => !!x.wish === tab)
