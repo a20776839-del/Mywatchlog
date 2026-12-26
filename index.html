@@ -1206,6 +1206,13 @@ input#find:focus::placeholder{opacity:1}
 .sel.open::after{rotate:225deg;margin-top:-2px}
 /* 작품·배우 팝업 크기 통일 */
 #detail{height:min(760px,85vh)}
+/* 추가·찜 줄은 내용 길이와 상관없이 항상 팝업 맨 아래 */
+#detail[open]{display:flex;flex-direction:column}
+#detail>img{flex:none}
+#detail>.body{display:flex;flex-direction:column;flex:1 0 auto}
+#detail .acts,#detail .foot{margin-top:auto}
+#detail .body:has(.acts){padding-bottom:0}
+#detail .acts{position:sticky;bottom:0;z-index:2;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));background:var(--card)}
 </style>
 </head>
 <body>
@@ -1972,7 +1979,7 @@ async function openDetail(id) {
       return;
     }
     box.dataset.shown = id;
-    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><div class="head whoHead"><h2>${esc(x.title)}</h2>${backBtn()}</div><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot">${viewer ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
+    box.innerHTML = `${x.bg ? `<img src="${esc(x.bg)}" alt="">` : ''}<div class="body"><div class="head whoHead"><h2>${esc(x.title)}</h2>${backBtn()}</div><div class="meta">${esc(x.year)} | ${esc(x.genres.join(', '))}</div><div id="dInfo">${body}</div><div class="foot">${viewer || listStack.length ? '' : '<button type="button" id="detailDel">삭제</button>'}</div></div>`;
   };
   box.dataset.id = id;
   box.dataset.shown = '';
