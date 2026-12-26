@@ -1189,7 +1189,7 @@ input#find:focus::placeholder{opacity:1}
 #detail .works button{position:relative;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .works img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px}
 .works span{display:block;margin-top:4px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.works em{position:absolute;top:4px;left:4px;padding:1px 6px;border-radius:4px;background:#000c;color:#fff;font-size:11px;font-style:normal}
+.works em{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;min-width:28px;padding:0 7px;border-radius:5px;background:#000c;color:#fff;font-size:11px;font-style:normal;line-height:1;white-space:nowrap}
 @media(max-width:600px){.works{grid-template-columns:repeat(3,1fr)}}
 /* 안내 알림: 자리를 차지하지 않음 */
 #msg:not(.ask):not(:empty){position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:88vw;margin:0;padding:10px 16px;border-radius:20px;background:#2c2c32;border:1px solid var(--line);color:var(--ink);font-size:13px;box-shadow:0 8px 24px #0008;pointer-events:none}
@@ -1204,6 +1204,8 @@ input#find:focus::placeholder{opacity:1}
 .sel select{appearance:none;padding-right:30px}
 .sel::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;rotate:45deg;pointer-events:none;transition:rotate .25s,margin-top .25s}
 .sel.open::after{rotate:225deg;margin-top:-2px}
+/* 작품·배우 팝업 크기 통일 */
+#detail{height:min(760px,85vh)}
 </style>
 </head>
 <body>
@@ -2037,7 +2039,7 @@ async function openDetail(id) {
       ];
     }
     html = infoHtml(keepInfo(id, plot, rows));
-    if (shots.length > 1)
+    if (shots.length > 1 && !listStack.length)
       html +=
         '<p class="meta">배경 사진 바꾸기</p><div class="picks">' +
         shots
